@@ -1,7 +1,7 @@
 // Service worker · IA Gold Signals
 // Sube el número de VERSION cada vez que publiques una versión nueva de la app.
-var VERSION = 'iags-v6';
-var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var VERSION = 'iags-v7';
+var SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });
@@ -19,7 +19,7 @@ self.addEventListener('fetch', function (e) {
   var lib = url.host === 'www.gstatic.com' && url.pathname.indexOf('/firebasejs/') === 0;
   if (!misma && !lib) return;
   if (misma && /\.ex5$/.test(url.pathname)) return;                                   // descarga del indicador: siempre la última
-  if (req.mode === 'navigate' || (misma && /\.html?$/.test(url.pathname))) {
+  if (req.mode === 'navigate' || (misma && /\.(html?|js)$/.test(url.pathname) && !/sw\.js$/.test(url.pathname))) {
     e.respondWith(fetch(req).then(function (r) { var cp = r.clone(); caches.open(VERSION).then(function (c) { c.put(req, cp); }); return r; })
       .catch(function () { return caches.match(req).then(function (m) { return m || caches.match('./index.html'); }); }));
     return;

@@ -1,0 +1,44 @@
+REGLAS NUEVAS PARA "IA GOLD SIGNALS"
+====================================
+Firebase → Firestore Database → Reglas.
+Pega este bloque DENTRO de:  match /databases/{database}/documents { ... }
+junto a tus reglas actuales (NO borres las del journal, Mis cuentas ni Copy Trading)
+y pulsa "Publicar". No depende de otras funciones de tus reglas.
+
+    // ===== IA GOLD SIGNALS (suscripción aparte, con vencimiento) =====
+    function iaEsAdmin() {
+      return request.auth != null && request.auth.uid == 'RzmhYB8ndpbslZ982ufSluTlxNG3';
+    }
+    function iaOk() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/ia_usuarios/$(request.auth.uid))
+        && get(/databases/$(database)/documents/ia_usuarios/$(request.auth.uid)).data.estado == 'activo'
+        && get(/databases/$(database)/documents/ia_usuarios/$(request.auth.uid)).data.vence > request.time;
+    }
+    match /ia_usuarios/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || iaEsAdmin());
+      allow list: if iaEsAdmin();
+      // al registrarse: 7 días de prueba gratis (solo al crear la cuenta; después solo tú cambias la fecha)
+      allow create: if request.auth != null && request.auth.uid == uid && (
+          (request.resource.data.estado == 'pendiente' && !('vence' in request.resource.data))
+          || (request.resource.data.estado == 'activo' && request.resource.data.prueba == true
+              && request.resource.data.vence is timestamp
+              && request.resource.data.vence <= request.time + duration.value(8, 'd')));
+      allow update, delete: if iaEsAdmin();
+    }
+    match /senales_ia/{id} {
+      allow read: if iaEsAdmin() || iaOk();
+      allow write: if iaEsAdmin();
+    }
+    match /senales_ia_hist/{id} {
+      allow read: if iaEsAdmin() || iaOk();
+      allow write: if iaEsAdmin();
+    }
+
+Qué hace:
+- Cada cliente nuevo recibe 7 días de prueba gratis al registrarse (una sola vez por cuenta).
+  Después, solo tú activas la suscripción pagada y cambias la fecha de vencimiento.
+- Las señales solo las puede leer quien esté "activo" y con la suscripción vigente (y tú).
+  Cuando pasa la fecha de vencimiento, Firebase le niega la señal automáticamente
+  (en la app web y en el indicador de MT5).
+- Solo tú (administrador) puedes publicar señales: la app IA Oro de tu PC entra con tu usuario.

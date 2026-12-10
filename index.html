@@ -96,6 +96,7 @@ code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padd
     <div class="marca"><svg class="logo"><use href="#logo"/></svg><div class="tit">IA <span>Gold Signals</span></div></div>
     <p class="mut" style="text-align:center;font-size:13px">Volatilidad esperada del oro y el Nasdaq para la sesión de Nueva York, calculada cada día a las 8:55 ET.</p>
     <p style="text-align:center;font-size:13px;color:var(--gold);font-weight:700">7 días de prueba gratis · sin tarjeta</p>
+    <p id="lRef" class="hide" style="text-align:center;font-size:13px;background:var(--card2);border-radius:10px;padding:8px"></p>
     <div class="seg"><button type="button" class="on" id="lTIn">Entrar</button><button type="button" id="lTNew">Crear cuenta</button></div>
     <div><label>Usuario</label><input id="lUser" maxlength="20" placeholder="Ej: carlos_gold" autocomplete="username" autocapitalize="none"></div>
     <div><label>Contraseña</label><input id="lPass" type="password" placeholder="Tu contraseña" autocomplete="current-password"></div>
@@ -133,6 +134,7 @@ code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padd
     <button class="tab" data-t="mt5">Indicador MT5</button>
     <button class="tab" data-t="guia">Cómo leerla</button>
     <button class="tab" data-t="cuenta">Mi suscripción</button>
+    <button class="tab" data-t="rec">🎁 Recomendar</button>
     <button class="tab hide" data-t="admin" id="tAdm">Clientes</button>
     <button class="tab" id="tSalir">Salir</button>
   </nav>
@@ -144,6 +146,7 @@ code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padd
   <section id="v-mt5" class="hide"></section>
   <section id="v-guia" class="hide"></section>
   <section id="v-cuenta" class="hide"></section>
+  <section id="v-rec" class="hide"></section>
   <section id="v-admin" class="hide"></section>
 </div>
 <div id="toast" class="hide"></div>
@@ -166,6 +169,7 @@ const ADMIN_UID = "RzmhYB8ndpbslZ982ufSluTlxNG3";
 const WHATSAPP = "573003840905";
 const PRECIO = "29 USD al mes o 249 USD al año";
 const DIAS_PRUEBA = 7;
+const PREMIO_MES = 7, PREMIO_ANUAL = 30;           // días gratis para quien recomienda, cuando su recomendado paga
 const ARCHIVO_EX5 = "IA_Senales_Pro.ex5";          // súbelo a esta misma carpeta del repositorio
 
 const app = initializeApp(FB), auth = getAuth(app), db = getFirestore(app);
@@ -185,6 +189,7 @@ const hoyNY = () => new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_Yor
 const fmtF = f => { if (!f) return "—"; const [y,m,d] = f.split("-"); return `${d}/${m}/${y}`; };
 const n0 = v => Math.round(Number(v) || 0).toLocaleString("es-CO");
 
+const REF=(()=>{try{const r=new URLSearchParams(location.search).get("ref");if(r){localStorage.setItem("iags_ref",r.slice(0,40));return r.slice(0,40)}return localStorage.getItem("iags_ref")||""}catch(e){return ""}})();
 let uid = null, esAdmin = false, nombre = "", perfil = null, subs = [], tab = "hoy", modo = "in", registrando = false;
 
 // ====== cuentas (mismo formato de usuario que el Journal) ======
@@ -201,6 +206,7 @@ function setModo(m){modo=m;$("lTIn").className=m==="in"?"on":"";$("lTNew").class
 $("lTIn").onclick=()=>setModo("in");$("lTNew").onclick=()=>setModo("new");
 ["lUser","lPass","lPass2"].forEach(id=>$(id).onkeydown=e=>{if(e.key==="Enter")login()});
 $("lBtn").onclick=login;
+if(REF){$("lRef").textContent="🎁 Te invitó "+REF+". Crea tu cuenta y prueba 7 días gratis.";$("lRef").classList.remove("hide");setModo("new")}
 
 function pantalla(p){["cargando","login","espera","app"].forEach(x=>$(x).classList.toggle("hide",x!==p));}
 
@@ -219,7 +225,8 @@ function login(){
 }
 onAuthStateChanged(auth,u=>{if(registrando)return;if(!u){uid=null;pantalla("login");return}iniciar(u)});
 
-function perfilPrueba(n){return {nombre:n,estado:"activo",prueba:true,vence:Timestamp.fromDate(new Date(Date.now()+DIAS_PRUEBA*864e5)),creado:serverTimestamp()}}
+function perfilPrueba(n){const p={nombre:n,estado:"activo",prueba:true,vence:Timestamp.fromDate(new Date(Date.now()+DIAS_PRUEBA*864e5)),creado:serverTimestamp()};
+  if(REF&&REF.toLowerCase()!==String(n).toLowerCase())p.ref=REF;return p}
 async function iniciar(u){
   uid=u.uid;esAdmin=uid===ADMIN_UID;
   try{
@@ -270,8 +277,8 @@ function entrar(){
 function vivo(ok,e){$("vivo").innerHTML=ok?'<i style="background:var(--up)"></i><span>En vivo</span>':`<i style="background:var(--dn)"></i><span>${esc(e?msgErr(e):"Sin conexión")}</span>`}
 $("tabs").onclick=e=>{const t=e.target.getAttribute("data-t");if(t)mostrar(t)};
 function mostrar(t){tab=t;document.querySelectorAll("#tabs .tab").forEach(b=>b.classList.toggle("on",b.getAttribute("data-t")===t));
-  ["hoy","hist","mt5","guia","cuenta","admin"].forEach(x=>$("v-"+x).classList.toggle("hide",x!==t));
-  ({hist:vHist,mt5:vMt5,guia:vGuia,cuenta:vCuenta,admin:vAdmin}[t]||(()=>{}))();}
+  ["hoy","hist","mt5","guia","cuenta","rec","admin"].forEach(x=>$("v-"+x).classList.toggle("hide",x!==t));
+  ({hist:vHist,mt5:vMt5,guia:vGuia,cuenta:vCuenta,rec:vRec,admin:vAdmin}[t]||(()=>{}))();}
 
 function pintar(a,s){
   const A=ACT[a],c=$("c-"+a);
@@ -513,26 +520,49 @@ function vCuenta(){
   <a class="btn" target="_blank" rel="noopener" style="text-decoration:none;text-align:center" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero renovar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}">Renovar por WhatsApp</a></div>`;
 }
 
+// ====== recomendar ======
+function vRec(){
+  const base=location.origin+location.pathname,usu=esAdmin?"":nombre,link=usu?`${base}?ref=${encodeURIComponent(usu)}`:base;
+  const msg=`Te recomiendo IA Gold Signals de Gold Trading Academy: cada día a las 8:55 a. m. (hora de Nueva York) te dice cuánto se van a mover el oro y el Nasdaq en la sesión. Tienes 7 días de prueba gratis, sin tarjeta 👉 ${link}`;
+  $("v-rec").innerHTML=`<div class="card" style="max-width:620px;display:grid;gap:12px">
+    <div class="cab">🎁 Recomienda IA Gold Signals</div>
+    <p>Comparte tu enlace con amigos y compañeros de trading. Al registrarse con él reciben <b>7 días de prueba gratis</b>${usu?" y quedan registrados como recomendados por ti":""}.</p>
+    <div><label>${usu?"Tu enlace personal":"Enlace de la app"}</label><div style="display:flex;gap:8px"><input id="rL" readonly value="${esc(link)}"><button class="btn sec" id="rC" style="white-space:nowrap">Copiar</button></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+      <a class="btn" style="text-decoration:none;text-align:center;background:#25d366;color:#06200f" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a>
+      <a class="btn" style="text-decoration:none;text-align:center;background:#2aa4e0;color:#051a26" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(msg.replace(" 👉 "+link,""))}">Telegram</a>
+      <button class="btn sec" id="rS">Más opciones…</button></div>
+    <div class="mut" style="font-size:12.5px">Mensaje que se envía:<br><span style="color:var(--tx)">${esc(msg)}</span></div>
+    ${usu?`<div class="card" style="background:var(--card2);border-color:var(--gold);padding:14px"><b style="color:var(--gold)">Tu premio</b>
+      <div style="margin-top:6px">Por cada amigo que se suscriba con tu enlace ganas <b>${PREMIO_MES} días gratis</b> si paga el plan mensual, o <b>${PREMIO_ANUAL} días gratis</b> si paga el plan anual. Se suman solos a tu suscripción.</div></div>`:`<p class="mut" style="font-size:12.5px">Como administrador compartes el enlace general. En la pestaña Clientes ves quién recomendó a cada usuario.</p>`}
+  </div>`;
+  $("rC").onclick=()=>{const i=$("rL");i.select();(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast("Enlace copiado")).catch(()=>{document.execCommand("copy");toast("Enlace copiado")})};
+  $("rS").onclick=()=>{if(navigator.share)navigator.share({title:"IA Gold Signals",text:msg.replace(" 👉 "+link,""),url:link}).catch(()=>{});else $("rC").click()};
+}
+
 // ====== administrador: clientes ======
 async function contarPend(){try{const q=await getDocs(collection(db,"ia_usuarios"));let n=0;q.forEach(d=>{if(d.data().estado==="pendiente")n++});$("tAdm").textContent=n?`Clientes (${n})`:"Clientes"}catch(e){}}
 async function vAdmin(){
   const v=$("v-admin");v.innerHTML='<div class="card mut">Cargando clientes…</div>';
   try{
     const q=await getDocs(collection(db,"ia_usuarios"));subs=[];
-    q.forEach(d=>{const x=d.data();subs.push({id:d.id,nombre:x.nombre,estado:x.estado,prueba:!!x.prueba,vence:x.vence&&x.vence.toDate?x.vence.toDate():null,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0})});
+    q.forEach(d=>{const x=d.data();subs.push({id:d.id,nombre:x.nombre,ref:x.ref||"",ref_premiado:!!x.ref_premiado,premios:x.premios||0,estado:x.estado,prueba:!!x.prueba,vence:x.vence&&x.vence.toDate?x.vence.toDate():null,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0})});
     const ahora=new Date(),est=x=>x.estado==="activo"?(x.vence&&x.vence>ahora?(x.prueba?"prueba":"activa"):(x.prueba?"prueba terminada":"vencida")):x.estado;
     const ord={pendiente:0,"prueba terminada":1,vencida:2,prueba:3,activa:4,bloqueado:5};
     subs.sort((a,b)=>(ord[est(a)]-ord[est(b)])||((a.vence||0)-(b.vence||0)));
     const col={activa:"var(--up)",prueba:"var(--l1)","prueba terminada":"var(--mut)",vencida:"var(--l3)",pendiente:"var(--gold)",bloqueado:"var(--dn)"};
     const act=subs.filter(x=>est(x)==="activa").length,pru=subs.filter(x=>est(x)==="prueba").length;
+    const refs={};subs.forEach(x=>{if(x.ref){refs[x.ref]=refs[x.ref]||{n:0,p:0};refs[x.ref].n++;if(est(x)==="activa")refs[x.ref].p++}});
+    const topRef=Object.entries(refs).sort((a,b)=>b[1].n-a[1].n);
     v.innerHTML=`<div class="card"><div class="fila" style="margin-bottom:10px"><div class="cab">Clientes del Indicador IA</div><div class="mut" style="font-size:13px">${act} pagando · ${pru} en prueba · ${subs.length} en total</div></div>
-    <div class="tw"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Vence</th><th>Registro</th><th></th></tr></thead><tbody>${
+    <div class="tw"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Vence</th><th>Registro</th><th>Recomendado por</th><th></th></tr></thead><tbody>${
       subs.map(x=>{const e=est(x),d=x.vence?Math.ceil((x.vence-ahora)/864e5):null;
         return `<tr><td><b>${esc(x.nombre)}</b></td><td><span class="pill" style="background:#1e222d;color:${col[e]}">${e}</span></td>
-        <td>${x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td>
+        <td>${x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
         <td><button class="btn sm" data-u="${x.id}" data-d="30">+30 días</button> <button class="btn sm" data-u="${x.id}" data-d="365">+1 año</button> <button class="btn sec sm" data-u="${x.id}" data-d="7">+7</button> ${e!=="bloqueado"?`<button class="btn dng sm" data-u="${x.id}" data-b="1">Bloquear</button>`:""}</td></tr>`}).join("")
     }</tbody></table></div>
-    <p class="nota" style="text-align:left">Cada cuenta nueva recibe 7 días de prueba gratis. «+30 días» (mensual) o «+1 año» (anual) activan la suscripción pagada y suman desde hoy, o desde el vencimiento si aún está vigente (así no pierde los días de prueba que le queden). Al vencer, pierde el acceso solo, en la app y en MT5.</p></div>`;
+    ${topRef.length?`<div class="sep"></div><div class="cab" style="margin-bottom:6px">🎁 Recomendaciones</div><div class="tw"><table><thead><tr><th>Usuario que recomendó</th><th>Registrados</th><th>Ya pagan</th><th>Días ganados</th></tr></thead><tbody>${topRef.map(([k,v])=>{const q=subs.find(s=>String(s.nombre).toLowerCase()===k.toLowerCase());return `<tr><td><b>${esc(k)}</b></td><td>${v.n}</td><td style="color:var(--up);font-weight:700">${v.p}</td><td>${q&&q.premios?"+"+q.premios:"—"}</td></tr>`}).join("")}</tbody></table></div>`:""}
+    <p class="nota" style="text-align:left">Premio por recomendar: cuando actives con «+30 días» o «+1 año» a alguien que llegó recomendado, la app te preguntará si das ${PREMIO_MES} o ${PREMIO_ANUAL} días a quien lo recomendó (solo la primera vez que paga). Cada cuenta nueva recibe 7 días de prueba gratis. «+30 días» (mensual) o «+1 año» (anual) activan la suscripción pagada y suman desde hoy, o desde el vencimiento si aún está vigente (así no pierde los días de prueba que le queden). Al vencer, pierde el acceso solo, en la app y en MT5.</p></div>`;
     v.querySelectorAll("button[data-u]").forEach(b=>b.onclick=()=>accion(b));
   }catch(e){v.innerHTML=`<div class="card mut">${esc(msgErr(e))}</div>`}
 }
@@ -543,7 +573,17 @@ async function accion(b){
     else{const dias=+b.getAttribute("data-d"),base=x.vence&&x.vence>new Date()&&x.estado==="activo"?x.vence:new Date();
       const nv=new Date(base.getTime()+dias*864e5);
       await updateDoc(doc(db,"ia_usuarios",id),{estado:"activo",prueba:dias===7&&x.prueba,vence:Timestamp.fromDate(nv),actualizado:serverTimestamp()});
-      toast(`${x.nombre}: activo hasta ${nv.toLocaleDateString("es-CO")}`)}
+      let msg=`${x.nombre}: activo hasta ${nv.toLocaleDateString("es-CO")}`;
+      // premio por recomendar: la primera vez que el recomendado paga (+7 días mensual, +30 días anual)
+      if(dias>=30&&x.ref&&!x.ref_premiado){
+        const pr=dias>=365?PREMIO_ANUAL:PREMIO_MES,q=subs.find(s=>String(s.nombre).toLowerCase()===String(x.ref).toLowerCase());
+        if(q&&q.estado!=="bloqueado"&&confirm(`${x.nombre} fue recomendado por ${q.nombre}.\n¿Darle a ${q.nombre} ${pr} días gratis de premio?`)){
+          const bq=q.vence&&q.vence>new Date()&&q.estado==="activo"?q.vence:new Date(),nq=new Date(bq.getTime()+pr*864e5);
+          await updateDoc(doc(db,"ia_usuarios",q.id),{estado:"activo",vence:Timestamp.fromDate(nq),premios:(q.premios||0)+pr,actualizado:serverTimestamp()});
+          await updateDoc(doc(db,"ia_usuarios",id),{ref_premiado:true});
+          msg+=` · premio a ${q.nombre}: +${pr} días`}
+      }
+      toast(msg)}
     vAdmin();contarPend();
   }catch(e){toast(msgErr(e));b.disabled=false}
 }

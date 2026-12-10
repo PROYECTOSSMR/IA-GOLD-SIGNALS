@@ -77,6 +77,8 @@ th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;lett
 .nota{font-size:12.5px;color:var(--mut);margin-top:14px;text-align:center}
 .pasos{display:grid;gap:10px;padding-left:20px;margin:10px 0 0}
 code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px}
+.jl{display:none}.jitem{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+@media (max-width:640px){.jl{display:block}.jt{display:none}}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:60}
 @media (max-width:520px){.nivel,.rango{font-size:25px}.wrap{padding:12px 12px 32px}}
 </style>
@@ -127,7 +129,7 @@ code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padd
   </header>
   <nav class="tabs" id="tabs">
     <button class="tab on" data-t="hoy">Señal de hoy</button>
-    <button class="tab" data-t="hist">Historial</button>
+    <button class="tab" data-t="hist">Historial · Journal</button>
     <button class="tab" data-t="mt5">Indicador MT5</button>
     <button class="tab" data-t="guia">Cómo leerla</button>
     <button class="tab" data-t="cuenta">Mi suscripción</button>
@@ -298,17 +300,94 @@ function pintar(a,s){
   <div class="mut" style="font-size:12px;margin-top:10px">Calculada ${esc((s.calculado||"").slice(11))} ET</div>`;
 }
 
+// ====== journal de resultados (Historial): el admin escribe, los clientes solo leen ======
+let jAct="oro",jRows=[];
+const RES={dentro:{t:"Dentro del rango",c:"var(--up)"},mas:{t:"Más movido",c:"var(--l3)"},menos:{t:"Menos movido",c:"var(--l0)"}};
+function evaluar(s){if(!(s.real_rango>0)||!(s.rango>0))return null;const e=(s.real_rango-s.rango)/s.rango;return Math.abs(e)<=.25?"dentro":(e>0?"mas":"menos")}
 async function vHist(){
-  const v=$("v-hist");v.innerHTML='<div class="card mut">Cargando historial…</div>';
+  const v=$("v-hist");v.innerHTML='<div class="card mut">Cargando journal…</div>';
   try{
-    const q=await getDocs(query(collection(db,"senales_ia_hist"),orderBy("fecha","desc"),limit(60)));
-    const rows=[];q.forEach(d=>rows.push(d.data()));
-    if(!rows.length){v.innerHTML='<div class="card mut">Aún no hay historial.</div>';return}
-    v.innerHTML=`<div class="card"><div class="cab" style="margin-bottom:10px">Últimas señales</div><div class="tw"><table><thead><tr><th>Fecha</th><th>Activo</th><th>Nivel</th><th>Rango esperado</th><th>ATR</th><th>Eventos</th></tr></thead><tbody>${
-      rows.map(s=>{const A=ACT[s.activo]||ACT.oro,i=Math.max(0,NIV.indexOf(s.nivel));
-        return `<tr><td>${fmtF(s.fecha)}</td><td><span class="punto" style="display:inline-block;background:${A.color};margin-right:6px"></span>${A.nom}</td><td style="color:${NIVC[i]};font-weight:700">${NIVB[i]}</td><td>${n0(s.rango)} ${A.u}</td><td>${n0(s.atr)}</td><td class="mut">${esc((s.eventos_lista||[]).join(", ")||"—")}${s.aviso?" ⚠":""}</td></tr>`}).join("")
-    }</tbody></table></div></div>`;
+    const q=await getDocs(query(collection(db,"senales_ia_hist"),orderBy("fecha","desc"),limit(400)));
+    jRows=[];q.forEach(d=>jRows.push({id:d.id,...d.data()}));
+    jRows.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+    pintarJournal();
   }catch(e){v.innerHTML=`<div class="card mut">${esc(msgErr(e))}</div>`}
+}
+function pintarJournal(){
+  const v=$("v-hist"),A=ACT[jAct],rows=jRows.filter(r=>r.activo===jAct);
+  const con=rows.filter(r=>evaluar(r)),dentro=con.filter(r=>evaluar(r)==="dentro").length;
+  const errMed=con.length?con.reduce((t,r)=>t+Math.abs(r.real_rango-r.rango)/r.rango,0)/con.length:null;
+  const ops=rows.filter(r=>r.resultado);
+  v.innerHTML=`<div class="card">
+    <div class="fila" style="flex-wrap:wrap;margin-bottom:12px">
+      <div class="seg" style="width:260px">${["oro","nasdaq"].map(k=>`<button type="button" data-j="${k}" class="${k===jAct?"on":""}">Journal ${ACT[k].nom}</button>`).join("")}</div>
+      ${esAdmin?`<button class="btn sm" id="jNuevo">+ Agregar día</button>`:""}
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px">
+      <div class="card" style="padding:12px;background:var(--card2)"><div class="cab">Días registrados</div><div style="font-size:24px;font-weight:800">${con.length}</div></div>
+      <div class="card" style="padding:12px;background:var(--card2)"><div class="cab">Dentro de ±25 %</div><div style="font-size:24px;font-weight:800;color:var(--up)">${con.length?Math.round(100*dentro/con.length)+" %":"—"}</div></div>
+      <div class="card" style="padding:12px;background:var(--card2)"><div class="cab">Error medio</div><div style="font-size:24px;font-weight:800">${errMed!==null?Math.round(errMed*100)+" %":"—"}</div></div>
+      <div class="card" style="padding:12px;background:var(--card2)"><div class="cab">Operaciones anotadas</div><div style="font-size:24px;font-weight:800">${ops.length}</div></div>
+    </div>
+    ${rows.length?`<div class="jl">${rows.map(r=>{const c=celdas(r,A);return `<div class="jitem">
+        <div class="fila"><b>${c.fecha}</b>${c.res}</div>
+        <div class="fila"><span class="mut">Pronóstico</span><span>${c.pron}</span></div>
+        <div class="fila"><span class="mut">Rango real</span><span>${c.real}</span></div>
+        <div class="fila"><span class="mut">Dirección</span><span>${c.dir}</span></div>
+        <div class="fila"><span class="mut">Operación</span><span>${c.op}</span></div>
+        ${r.nota?`<div class="mut" style="font-size:13px">${esc(r.nota)}</div>`:""}
+        ${esAdmin?`<button class="btn sec sm" data-e="${esc(r.id)}">Editar</button>`:""}</div>`}).join("")}</div>
+    <div class="tw jt"><table><thead><tr><th>Fecha</th><th>Pronóstico IA</th><th>Rango real</th><th>Resultado</th><th>Dirección</th><th>Operación</th><th>Nota</th>${esAdmin?"<th></th>":""}</tr></thead><tbody>${
+      rows.map(r=>{const c=celdas(r,A);
+        return `<tr><td>${c.fecha}</td><td>${c.pron}</td><td>${c.real}</td><td>${c.res}</td><td>${c.dir}</td><td>${c.op}</td><td class="mut" style="white-space:normal;min-width:180px">${esc(r.nota||"")}</td>
+          ${esAdmin?`<td><button class="btn sec sm" data-e="${esc(r.id)}">Editar</button></td>`:""}</tr>`}).join("")
+    }</tbody></table></div>`:'<p class="mut">Todavía no hay días en este journal.</p>'}
+    <p class="nota" style="text-align:left">«Dentro del rango»: el movimiento real de 9:00 a 16:00 ET quedó a ±25 % del pronóstico. Resultados pasados no garantizan resultados futuros.${esAdmin?" Solo tú puedes agregar o editar; tus clientes lo ven en modo lectura.":""}</p>
+  </div>`;
+  v.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{jAct=b.getAttribute("data-j");pintarJournal()});
+  if(esAdmin){
+    const n=$("jNuevo");if(n)n.onclick=()=>editarDia(null);
+    v.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>editarDia(jRows.find(r=>r.id===b.getAttribute("data-e"))));
+  }
+}
+function celdas(r,A){
+  const i=Math.max(0,NIV.indexOf(r.nivel)),ev=evaluar(r),R=ev?RES[ev]:null;
+  return {
+    fecha:fmtF(r.fecha)+(r.aviso?' <span title="Día de FOMC" style="color:var(--dn)">⚠</span>':""),
+    pron:r.rango>0?`<span style="color:${NIVC[i]};font-weight:700">${NIVB[i]}</span> · ${n0(r.rango)} ${A.u}`:'<span class="mut">—</span>',
+    real:r.real_rango>0?`<b>${n0(r.real_rango)} ${A.u}</b>`:'<span class="mut">pendiente</span>',
+    res:R?`<span class="pill" style="background:#1e222d;color:${R.c}">${R.t}</span>`:'<span class="mut">—</span>',
+    dir:r.real_dir==="alcista"?'<b style="color:var(--up)">▲ Alcista</b>':r.real_dir==="bajista"?'<b style="color:var(--dn)">▼ Bajista</b>':r.real_dir==="lateral"?'<span class="mut">↔ Lateral</span>':'<span class="mut">—</span>',
+    op:r.resultado?`<b style="color:${/^\s*[-−]/.test(r.resultado)?"var(--dn)":/^\s*\+/.test(r.resultado)?"var(--up)":"var(--tx)"}">${esc(r.resultado)}</b>`:'<span class="mut">—</span>'};
+}
+function editarDia(r){
+  const A=ACT[jAct],nuevo=!r;r=r||{activo:jAct,fecha:hoyNY()};
+  const d=document.createElement("div");
+  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px";
+  d.innerHTML=`<div class="card" style="width:100%;max-width:440px;display:grid;gap:10px;max-height:92vh;overflow:auto">
+    <div class="fila"><b style="font-size:17px">${nuevo?"Agregar día":"Editar "+fmtF(r.fecha)} · ${A.nom}</b><button class="btn sec sm" data-x>✕</button></div>
+    ${nuevo?`<div><label>Fecha</label><input type="date" id="eF" value="${esc(r.fecha)}"></div>`:""}
+    ${nuevo||!(r.rango>0)?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Nivel pronosticado</label><select id="eN" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:11px;color:var(--tx)">${NIV.map((x,k)=>`<option value="${x}" ${x===r.nivel?"selected":""}>${NIVB[k]}</option>`).join("")}</select></div>
+      <div><label>Rango pronosticado (${A.u})</label><input id="eP" type="number" step="any" value="${r.rango||""}"></div></div>`
+      :`<div class="mut" style="font-size:13px">Pronóstico IA: <b style="color:var(--tx)">${NIVB[Math.max(0,NIV.indexOf(r.nivel))]} · ${n0(r.rango)} ${A.u}</b></div>`}
+    <div><label>Rango real 9:00–16:00 ET (${A.u})</label><input id="eR" type="number" step="any" value="${r.real_rango||""}" placeholder="Máximo − mínimo de la sesión"></div>
+    <div><label>Dirección del día</label><select id="eD" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:11px;color:var(--tx)">
+      ${[["","—"],["alcista","▲ Alcista"],["bajista","▼ Bajista"],["lateral","↔ Lateral"]].map(([k,t])=>`<option value="${k}" ${k===(r.real_dir||"")?"selected":""}>${t}</option>`).join("")}</select></div>
+    <div><label>Operación / resultado (ej: +30 pips, −15 pips, sin operar)</label><input id="eO" maxlength="40" value="${esc(r.resultado||"")}"></div>
+    <div><label>Nota del día</label><textarea id="eT" rows="3" maxlength="500" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:11px;color:var(--tx);font:inherit;resize:vertical">${esc(r.nota||"")}</textarea></div>
+    <div class="err" id="eE"></div>
+    <button class="btn" id="eG">Guardar</button></div>`;
+  document.body.appendChild(d);
+  const cerrar=()=>d.remove();d.querySelector("[data-x]").onclick=cerrar;d.onclick=e=>{if(e.target===d)cerrar()};
+  $("eG").onclick=async()=>{
+    const fecha=nuevo?$("eF").value:r.fecha;if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha)){$("eE").textContent="Elige la fecha";return}
+    const num=id=>{const x=$(id);if(!x||x.value==="")return null;const v=parseFloat(String(x.value).replace(",","."));return isFinite(v)?v:null};
+    const datos={activo:jAct,fecha,real_rango:num("eR"),real_dir:$("eD").value,resultado:$("eO").value.trim(),nota:$("eT").value.trim(),journal_editado:serverTimestamp()};
+    if($("eP")){datos.rango=num("eP");datos.nivel=$("eN").value}
+    $("eG").disabled=true;
+    try{await setDoc(doc(db,"senales_ia_hist",`${fecha}_${jAct}`),datos,{merge:true});cerrar();toast("Journal guardado");vHist()}
+    catch(e){$("eE").textContent=msgErr(e);$("eG").disabled=false}
+  };
 }
 
 function vMt5(){

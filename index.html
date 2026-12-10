@@ -129,7 +129,7 @@ code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padd
   </header>
   <nav class="tabs" id="tabs">
     <button class="tab on" data-t="hoy">Señal de hoy</button>
-    <button class="tab" data-t="hist">Historial · Journal</button>
+    <button class="tab" data-t="hist">Journal de operaciones</button>
     <button class="tab" data-t="mt5">Indicador MT5</button>
     <button class="tab" data-t="guia">Cómo leerla</button>
     <button class="tab" data-t="cuenta">Mi suscripción</button>
@@ -151,7 +151,7 @@ code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padd
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, onSnapshot, query, orderBy, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // ====== CONFIGURACIÓN (mismo proyecto Firebase del Journal) ======
 const FB = {
@@ -300,95 +300,183 @@ function pintar(a,s){
   <div class="mut" style="font-size:12px;margin-top:10px">Calculada ${esc((s.calculado||"").slice(11))} ET</div>`;
 }
 
-// ====== journal de resultados (Historial): el admin escribe, los clientes solo leen ======
-let jAct="oro",jRows=[];
-const RES={dentro:{t:"Dentro del rango",c:"var(--up)"},mas:{t:"Más movido",c:"var(--l3)"},menos:{t:"Menos movido",c:"var(--l0)"}};
-function evaluar(s){if(!(s.real_rango>0)||!(s.rango>0))return null;const e=(s.real_rango-s.rango)/s.rango;return Math.abs(e)<=.25?"dentro":(e>0?"mas":"menos")}
+// ====== JOURNAL DE OPERACIONES (como el Gold Journal): el admin anota, los clientes solo leen ======
+// Firestore: senales_ia_journal/config y senales_ia_journal/{op}  ·  capturas en senales_ia_journal/{op}/capturas/{n}
+let jAct="oro",jOps=[],jSen={},jCfg={capital_oro:1000,capital_nasdaq:1000,contrato_oro:100,contrato_nasdaq:1};
+const fmtU=(n,d)=>n==null||isNaN(n)?"-":(n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});
+const clsU=n=>n>0?"var(--up)":n<0?"var(--dn)":"var(--tx)";
+const contrato=a=>+jCfg["contrato_"+a]||(a==="oro"?100:1), capIni=a=>+jCfg["capital_"+a]||0;
+const pts=o=>o.ent!=null&&o.sal!=null?(o.dir==="BUY"?o.sal-o.ent:o.ent-o.sal):null;
+function calcPL(o){const d=pts(o);return d==null?null:Math.round(d*o.lotes*contrato(o.activo)*100)/100}
+function estad(ops){const v=ops.map(o=>+o.pl||0),w=v.filter(x=>x>0),l=v.filter(x=>x<0),gw=w.reduce((a,b)=>a+b,0),gl=l.reduce((a,b)=>a+b,0);
+  return {n:v.length,tot:gw+gl,w:w.length,l:l.length,wr:v.length?w.length/v.length*100:0,pf:gl?gw/Math.abs(gl):(gw?Infinity:0),avgW:w.length?gw/w.length:0,avgL:l.length?gl/l.length:0,
+    best:v.length?Math.max(...v):0,worst:v.length?Math.min(...v):0}}
+function stCard(t,v,c,sub){return `<div class="card" style="padding:14px;background:var(--card2)"><div class="cab">${t}</div><div style="font-size:23px;font-weight:800;color:${c||"var(--tx)"};margin:4px 0 2px">${v}</div><div class="mut" style="font-size:12px">${sub}</div></div>`}
+function curvaSVG(ops,ini){
+  if(!ops.length)return '<p class="mut" style="text-align:center;padding:26px 0">Aún no hay operaciones.</p>';
+  const pt=[ini];let b=ini;ops.forEach(o=>{b+=+o.pl||0;pt.push(b)});
+  const W=900,H=220,P=46,mx=Math.max(...pt),mn=Math.min(...pt),r=(mx-mn)||1,x=i=>P+(W-P-12)*i/(pt.length-1||1),y=v=>12+(H-34)*(1-(v-mn)/r);
+  const c=b>=ini?"#26c68c":"#ef5350",dd=pt.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva de capital"><line x1="${P}" x2="${W-12}" y1="${y(ini)}" y2="${y(ini)}" stroke="#2a313c" stroke-dasharray="4 4"/>
+    <path d="${dd} L${x(pt.length-1)} ${H-22} L${P} ${H-22}Z" fill="${c}" opacity=".08"/><path d="${dd}" fill="none" stroke="${c}" stroke-width="2.5"/><circle cx="${x(pt.length-1)}" cy="${y(b)}" r="4" fill="${c}"/>
+    <text x="4" y="${y(mx)+4}" fill="#8b93a7" font-size="11">${Math.round(mx)}</text><text x="4" y="${y(mn)+4}" fill="#8b93a7" font-size="11">${Math.round(mn)}</text></svg>`}
+
 async function vHist(){
   const v=$("v-hist");v.innerHTML='<div class="card mut">Cargando journal…</div>';
   try{
-    const q=await getDocs(query(collection(db,"senales_ia_hist"),orderBy("fecha","desc"),limit(400)));
-    jRows=[];q.forEach(d=>jRows.push({id:d.id,...d.data()}));
-    jRows.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+    const [qo,qs]=await Promise.all([getDocs(collection(db,"senales_ia_journal")),getDocs(query(collection(db,"senales_ia_hist"),orderBy("fecha","desc"),limit(400)))]);
+    jOps=[];qo.forEach(d=>{if(d.id==="config")Object.assign(jCfg,d.data());else jOps.push({id:d.id,...d.data()})});
+    jSen={};qs.forEach(d=>{jSen[d.id]=d.data()});
     pintarJournal();
   }catch(e){v.innerHTML=`<div class="card mut">${esc(msgErr(e))}</div>`}
 }
 function pintarJournal(){
-  const v=$("v-hist"),A=ACT[jAct],rows=jRows.filter(r=>r.activo===jAct);
-  const con=rows.filter(r=>evaluar(r)),dentro=con.filter(r=>evaluar(r)==="dentro").length;
-  const errMed=con.length?con.reduce((t,r)=>t+Math.abs(r.real_rango-r.rango)/r.rango,0)/con.length:null;
-  const ops=rows.filter(r=>r.resultado);
-  v.innerHTML=`<div class="card">
-    <div class="fila" style="flex-wrap:wrap;margin-bottom:12px">
-      <div class="seg" style="width:260px">${["oro","nasdaq"].map(k=>`<button type="button" data-j="${k}" class="${k===jAct?"on":""}">Journal ${ACT[k].nom}</button>`).join("")}</div>
-      ${esAdmin?`<button class="btn sm" id="jNuevo">+ Agregar día</button>`:""}
-    </div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px">
-      <div class="card" style="padding:12px;background:var(--card2)"><div class="cab">Días registrados</div><div style="font-size:24px;font-weight:800">${con.length}</div></div>
-      <div class="card" style="padding:12px;background:var(--card2)"><div class="cab">Dentro de ±25 %</div><div style="font-size:24px;font-weight:800;color:var(--up)">${con.length?Math.round(100*dentro/con.length)+" %":"—"}</div></div>
-      <div class="card" style="padding:12px;background:var(--card2)"><div class="cab">Error medio</div><div style="font-size:24px;font-weight:800">${errMed!==null?Math.round(errMed*100)+" %":"—"}</div></div>
-      <div class="card" style="padding:12px;background:var(--card2)"><div class="cab">Operaciones anotadas</div><div style="font-size:24px;font-weight:800">${ops.length}</div></div>
-    </div>
-    ${rows.length?`<div class="jl">${rows.map(r=>{const c=celdas(r,A);return `<div class="jitem">
-        <div class="fila"><b>${c.fecha}</b>${c.res}</div>
-        <div class="fila"><span class="mut">Pronóstico</span><span>${c.pron}</span></div>
-        <div class="fila"><span class="mut">Rango real</span><span>${c.real}</span></div>
-        <div class="fila"><span class="mut">Dirección</span><span>${c.dir}</span></div>
-        <div class="fila"><span class="mut">Operación</span><span>${c.op}</span></div>
-        ${r.nota?`<div class="mut" style="font-size:13px">${esc(r.nota)}</div>`:""}
-        ${esAdmin?`<button class="btn sec sm" data-e="${esc(r.id)}">Editar</button>`:""}</div>`}).join("")}</div>
-    <div class="tw jt"><table><thead><tr><th>Fecha</th><th>Pronóstico IA</th><th>Rango real</th><th>Resultado</th><th>Dirección</th><th>Operación</th><th>Nota</th>${esAdmin?"<th></th>":""}</tr></thead><tbody>${
-      rows.map(r=>{const c=celdas(r,A);
-        return `<tr><td>${c.fecha}</td><td>${c.pron}</td><td>${c.real}</td><td>${c.res}</td><td>${c.dir}</td><td>${c.op}</td><td class="mut" style="white-space:normal;min-width:180px">${esc(r.nota||"")}</td>
-          ${esAdmin?`<td><button class="btn sec sm" data-e="${esc(r.id)}">Editar</button></td>`:""}</tr>`}).join("")
-    }</tbody></table></div>`:'<p class="mut">Todavía no hay días en este journal.</p>'}
-    <p class="nota" style="text-align:left">«Dentro del rango»: el movimiento real de 9:00 a 16:00 ET quedó a ±25 % del pronóstico. Resultados pasados no garantizan resultados futuros.${esAdmin?" Solo tú puedes agregar o editar; tus clientes lo ven en modo lectura.":""}</p>
-  </div>`;
+  const v=$("v-hist"),A=ACT[jAct],ops=jOps.filter(o=>o.activo===jAct).sort((a,b)=>(a.fecha+(a.hora||"")).localeCompare(b.fecha+(b.hora||"")));
+  const s=estad(ops),ini=capIni(jAct),u=jAct==="oro"?"pips":"pts";
+  // resultado según el nivel de la IA de ese día
+  const porNiv=NIV.map((n,i)=>{const o=ops.filter(x=>(jSen[`${x.fecha}_${jAct}`]||{}).nivel===n);return {i,n,...estad(o)}}).filter(x=>x.n);
+  v.innerHTML=`<div class="card" style="margin-bottom:14px">
+    <div class="fila" style="flex-wrap:wrap;gap:10px">
+      <div class="seg" style="width:270px">${["oro","nasdaq"].map(k=>`<button type="button" data-j="${k}" class="${k===jAct?"on":""}">Journal ${ACT[k].nom}</button>`).join("")}</div>
+      ${esAdmin?`<div style="display:flex;gap:8px"><button class="btn sec sm" id="jAj">⚙ Ajustes</button><button class="btn sm" id="jNuevo">+ Nueva operación</button></div>`:`<span class="mut" style="font-size:13px">Operaciones reales del equipo con el Indicador IA · solo lectura</span>`}
+    </div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px">
+    ${stCard("Balance",fmtU(ini+s.tot),clsU(s.tot),"Capital inicial "+fmtU(ini,0))}
+    ${stCard("Resultado total",fmtU(s.tot),clsU(s.tot),s.n+" operaciones")}
+    ${stCard("% de acierto",s.wr.toFixed(1)+"%","",s.w+" ganadas · "+s.l+" perdidas")}
+    ${stCard("Factor de beneficio",s.pf===Infinity?"∞":s.pf.toFixed(2),"","ganancias / pérdidas")}
+    ${stCard("Ganancia media",fmtU(s.avgW),"var(--up)","por operación ganadora")}
+    ${stCard("Pérdida media",fmtU(s.avgL),"var(--dn)","por operación perdedora")}
+  </div>
+  <div class="card" style="margin-bottom:14px"><div class="cab" style="margin-bottom:8px">Curva de capital</div>${curvaSVG(ops,ini)}</div>
+  ${porNiv.length?`<div class="card" style="margin-bottom:14px"><div class="cab" style="margin-bottom:8px">Resultado según la señal IA del día</div><div class="tw"><table><thead><tr><th>Nivel de la IA</th><th>Operaciones</th><th>% acierto</th><th>Resultado</th></tr></thead><tbody>${
+    porNiv.map(x=>`<tr><td style="color:${NIVC[x.i]};font-weight:700">${NIVB[x.i]}</td><td>${x.n}</td><td>${x.wr.toFixed(0)}%</td><td style="color:${clsU(x.tot)};font-weight:700">${fmtU(x.tot)}</td></tr>`).join("")}</tbody></table></div></div>`:""}
+  <div class="card"><div class="cab" style="margin-bottom:8px">Operaciones</div>
+    ${ops.length?`<div class="jl">${ops.slice().reverse().map(o=>{const c=celOp(o,u);return `<div class="jitem" data-v="${esc(o.id)}" style="cursor:pointer">
+        <div class="fila"><b>${c.fecha}</b>${c.res}</div><div class="fila"><span>${c.tipo} · ${esc(o.lotes)} lotes</span><span>${c.pts}</span></div>
+        <div class="fila"><span class="mut">Señal IA</span><span>${c.sen}</span></div>${o.estr?`<div class="mut" style="font-size:13px">${esc(o.estr)}</div>`:""}
+        <div class="fila"><span class="mut">${o.ncap?"📷 "+o.ncap+" captura"+(o.ncap>1?"s":""):""}</span><span class="mut" style="font-size:12px">Ver detalle ›</span></div></div>`}).join("")}</div>
+    <div class="tw jt"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Lotes</th><th>Entrada</th><th>SL</th><th>TP</th><th>Salida</th><th>${u}</th><th>Resultado</th><th>Señal IA del día</th><th>Setup</th><th></th></tr></thead><tbody>${
+      ops.slice().reverse().map(o=>{const c=celOp(o,u);return `<tr data-v="${esc(o.id)}" style="cursor:pointer"><td>${c.fecha}</td><td>${c.tipo}</td><td>${esc(o.lotes)}</td><td>${o.ent??"-"}</td><td>${o.sl??"-"}</td><td>${o.tp??"-"}</td><td>${o.sal??"-"}</td><td>${c.pts}</td><td>${c.res}</td><td>${c.sen}</td><td class="mut" style="white-space:normal;min-width:120px">${esc(o.estr||"")}</td><td class="mut">${o.ncap?"📷 "+o.ncap:""}</td></tr>`}).join("")
+    }</tbody></table></div>`:'<p class="mut">Todavía no hay operaciones en este journal.</p>'}
+    <p class="nota" style="text-align:left">Toca una operación para ver el detalle y las capturas. Resultados pasados no garantizan resultados futuros.${esAdmin?" Solo tú puedes agregar, editar o borrar; tus clientes lo ven en modo lectura.":""}</p></div>`;
   v.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{jAct=b.getAttribute("data-j");pintarJournal()});
-  if(esAdmin){
-    const n=$("jNuevo");if(n)n.onclick=()=>editarDia(null);
-    v.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>editarDia(jRows.find(r=>r.id===b.getAttribute("data-e"))));
-  }
+  v.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>verOp(jOps.find(o=>o.id===b.getAttribute("data-v"))));
+  if(esAdmin){$("jNuevo").onclick=()=>editarOp(null);$("jAj").onclick=ajustesJ}
 }
-function celdas(r,A){
-  const i=Math.max(0,NIV.indexOf(r.nivel)),ev=evaluar(r),R=ev?RES[ev]:null;
-  return {
-    fecha:fmtF(r.fecha)+(r.aviso?' <span title="Día de FOMC" style="color:var(--dn)">⚠</span>':""),
-    pron:r.rango>0?`<span style="color:${NIVC[i]};font-weight:700">${NIVB[i]}</span> · ${n0(r.rango)} ${A.u}`:'<span class="mut">—</span>',
-    real:r.real_rango>0?`<b>${n0(r.real_rango)} ${A.u}</b>`:'<span class="mut">pendiente</span>',
-    res:R?`<span class="pill" style="background:#1e222d;color:${R.c}">${R.t}</span>`:'<span class="mut">—</span>',
-    dir:r.real_dir==="alcista"?'<b style="color:var(--up)">▲ Alcista</b>':r.real_dir==="bajista"?'<b style="color:var(--dn)">▼ Bajista</b>':r.real_dir==="lateral"?'<span class="mut">↔ Lateral</span>':'<span class="mut">—</span>',
-    op:r.resultado?`<b style="color:${/^\s*[-−]/.test(r.resultado)?"var(--dn)":/^\s*\+/.test(r.resultado)?"var(--up)":"var(--tx)"}">${esc(r.resultado)}</b>`:'<span class="mut">—</span>'};
+function celOp(o,u){const sen=jSen[`${o.fecha}_${o.activo}`],i=sen?Math.max(0,NIV.indexOf(sen.nivel)):0,d=pts(o);
+  return {fecha:fmtF(o.fecha)+(o.hora?` <span class="mut">${esc(o.hora)}</span>`:""),
+    tipo:o.dir==="BUY"?'<b style="color:var(--up)">COMPRA</b>':'<b style="color:var(--dn)">VENTA</b>',
+    pts:d==null?"-":`<span style="color:${clsU(d)}">${d>0?"+":""}${(Math.round(d*10)/10).toLocaleString("es-CO")}${u==="pips"?"":""} ${u}</span>`,
+    res:`<b style="color:${clsU(+o.pl)}">${fmtU(+o.pl)}</b>`,
+    sen:sen?`<span style="color:${NIVC[i]};font-weight:700">${NIVB[i]}</span> <span class="mut">≈ ${n0(sen.rango)} ${ACT[o.activo].u}</span>`:'<span class="mut">—</span>'}}
+
+function modal(html,ancho){const d=document.createElement("div");
+  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:70;display:flex;align-items:center;justify-content:center;padding:14px";
+  d.innerHTML=`<div class="card" style="width:100%;max-width:${ancho||520}px;display:grid;gap:12px;max-height:94vh;overflow:auto">${html}</div>`;
+  document.body.appendChild(d);d.onclick=e=>{if(e.target===d)d.remove()};const x=d.querySelector("[data-x]");if(x)x.onclick=()=>d.remove();return d}
+
+async function verOp(o){
+  if(!o)return;const A=ACT[o.activo],u=o.activo==="oro"?"pips":"pts",c=celOp(o,u),sen=jSen[`${o.fecha}_${o.activo}`];
+  const rr=o.ent!=null&&o.sl!=null&&o.tp!=null&&Math.abs(o.ent-o.sl)?(Math.abs(o.tp-o.ent)/Math.abs(o.ent-o.sl)).toFixed(2):null;
+  const d=modal(`<div class="fila"><b style="font-size:17px">${A.nom} · ${fmtF(o.fecha)} ${esc(o.hora||"")}</b><button class="btn sec sm" data-x>✕</button></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">${stCard("Resultado",fmtU(+o.pl),clsU(+o.pl),esc(o.lotes)+" lotes · "+(o.dir==="BUY"?"Compra":"Venta"))}${stCard("Entrada → Salida",(o.ent??"-")+" → "+(o.sal??"-"),"",c.pts.replace(/<[^>]+>/g,""))}</div>
+    <div class="fila"><span class="mut">Stop Loss / Take Profit</span><b>${o.sl??"-"} / ${o.tp??"-"}${rr?` <span class="mut">(R:R 1:${rr})</span>`:""}</b></div>
+    <div class="fila"><span class="mut">Señal IA del día</span><span>${c.sen}</span></div>
+    ${sen&&sen.eventos_lista&&sen.eventos_lista.length?`<div class="fila"><span class="mut">Eventos</span><span style="text-align:right">${esc(sen.eventos_lista.join(", "))}</span></div>`:""}
+    ${o.estr?`<div class="fila"><span class="mut">Estrategia / setup</span><b>${esc(o.estr)}</b></div>`:""}
+    ${o.emo?`<div class="fila"><span class="mut">Emoción</span><span>${esc(o.emo)}</span></div>`:""}
+    ${o.plan?`<div class="fila"><span class="mut">¿Seguí mi plan?</span><b style="color:${o.plan==="Sí"?"var(--up)":"var(--dn)"}">${esc(o.plan)}</b></div>`:""}
+    ${o.notas?`<div><div class="cab" style="margin-bottom:4px">Notas</div><div style="white-space:pre-wrap">${esc(o.notas)}</div></div>`:""}
+    <div id="vCaps">${o.ncap?'<span class="mut">Cargando capturas…</span>':""}</div>
+    ${esAdmin?`<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn dng sm" id="vB">Borrar</button><button class="btn sm" id="vE">Editar</button></div>`:""}`,640);
+  if(esAdmin){d.querySelector("#vE").onclick=()=>{d.remove();editarOp(o)};
+    d.querySelector("#vB").onclick=async()=>{if(!confirm("¿Borrar esta operación del journal?"))return;
+      try{for(let k=0;k<(o.ncap||0);k++)await deleteDoc(doc(db,"senales_ia_journal",o.id,"capturas",String(k))).catch(()=>{});
+        await deleteDoc(doc(db,"senales_ia_journal",o.id));d.remove();toast("Operación borrada");vHist()}catch(e){toast(msgErr(e))}}}
+  if(o.ncap){const caps=await cargarCaps(o);const z=d.querySelector("#vCaps");
+    z.innerHTML=caps.length?`<div class="cab" style="margin-bottom:6px">Capturas</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${caps.map((c,k)=>`<img src="${c}" data-k="${k}" style="width:100%;border-radius:8px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>`:"";
+    z.querySelectorAll("img").forEach(im=>im.onclick=()=>{const g=document.createElement("div");g.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:90;display:flex;align-items:center;justify-content:center;cursor:zoom-out";
+      g.innerHTML=`<img src="${im.src}" style="max-width:96vw;max-height:94vh;border-radius:8px">`;g.onclick=()=>g.remove();document.body.appendChild(g)})}
 }
-function editarDia(r){
-  const A=ACT[jAct],nuevo=!r;r=r||{activo:jAct,fecha:hoyNY()};
-  const d=document.createElement("div");
-  d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px";
-  d.innerHTML=`<div class="card" style="width:100%;max-width:440px;display:grid;gap:10px;max-height:92vh;overflow:auto">
-    <div class="fila"><b style="font-size:17px">${nuevo?"Agregar día":"Editar "+fmtF(r.fecha)} · ${A.nom}</b><button class="btn sec sm" data-x>✕</button></div>
-    ${nuevo?`<div><label>Fecha</label><input type="date" id="eF" value="${esc(r.fecha)}"></div>`:""}
-    ${nuevo||!(r.rango>0)?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Nivel pronosticado</label><select id="eN" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:11px;color:var(--tx)">${NIV.map((x,k)=>`<option value="${x}" ${x===r.nivel?"selected":""}>${NIVB[k]}</option>`).join("")}</select></div>
-      <div><label>Rango pronosticado (${A.u})</label><input id="eP" type="number" step="any" value="${r.rango||""}"></div></div>`
-      :`<div class="mut" style="font-size:13px">Pronóstico IA: <b style="color:var(--tx)">${NIVB[Math.max(0,NIV.indexOf(r.nivel))]} · ${n0(r.rango)} ${A.u}</b></div>`}
-    <div><label>Rango real 9:00–16:00 ET (${A.u})</label><input id="eR" type="number" step="any" value="${r.real_rango||""}" placeholder="Máximo − mínimo de la sesión"></div>
-    <div><label>Dirección del día</label><select id="eD" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:11px;color:var(--tx)">
-      ${[["","—"],["alcista","▲ Alcista"],["bajista","▼ Bajista"],["lateral","↔ Lateral"]].map(([k,t])=>`<option value="${k}" ${k===(r.real_dir||"")?"selected":""}>${t}</option>`).join("")}</select></div>
-    <div><label>Operación / resultado (ej: +30 pips, −15 pips, sin operar)</label><input id="eO" maxlength="40" value="${esc(r.resultado||"")}"></div>
-    <div><label>Nota del día</label><textarea id="eT" rows="3" maxlength="500" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:11px;color:var(--tx);font:inherit;resize:vertical">${esc(r.nota||"")}</textarea></div>
-    <div class="err" id="eE"></div>
-    <button class="btn" id="eG">Guardar</button></div>`;
-  document.body.appendChild(d);
-  const cerrar=()=>d.remove();d.querySelector("[data-x]").onclick=cerrar;d.onclick=e=>{if(e.target===d)cerrar()};
-  $("eG").onclick=async()=>{
-    const fecha=nuevo?$("eF").value:r.fecha;if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha)){$("eE").textContent="Elige la fecha";return}
-    const num=id=>{const x=$(id);if(!x||x.value==="")return null;const v=parseFloat(String(x.value).replace(",","."));return isFinite(v)?v:null};
-    const datos={activo:jAct,fecha,real_rango:num("eR"),real_dir:$("eD").value,resultado:$("eO").value.trim(),nota:$("eT").value.trim(),journal_editado:serverTimestamp()};
-    if($("eP")){datos.rango=num("eP");datos.nivel=$("eN").value}
-    $("eG").disabled=true;
-    try{await setDoc(doc(db,"senales_ia_hist",`${fecha}_${jAct}`),datos,{merge:true});cerrar();toast("Journal guardado");vHist()}
-    catch(e){$("eE").textContent=msgErr(e);$("eG").disabled=false}
+async function cargarCaps(o){const out=[];for(let k=0;k<(o.ncap||0);k++){try{const x=await getDoc(doc(db,"senales_ia_journal",o.id,"capturas",String(k)));if(x.exists()&&x.data().imagen)out.push(x.data().imagen)}catch(e){}}return out}
+
+async function editarOp(o){
+  const nuevo=!o,a=o?o.activo:jAct,A=ACT[a],ahora=new Date(),p2=n=>String(n).padStart(2,"0");
+  o=o||{activo:a,fecha:hoyNY(),hora:p2(ahora.getHours())+":"+p2(ahora.getMinutes()),sim:a==="oro"?"XAUUSD":"USTEC",dir:"BUY",lotes:a==="oro"?0.05:0.1};
+  const sel=(id,ops,val)=>`<select id="${id}" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:11px;color:var(--tx)">${ops.map(x=>`<option ${x===(val||"")?"selected":""}>${x}</option>`).join("")}</select>`;
+  const inp=(id,lab,val,t)=>`<div><label>${lab}</label><input id="${id}" type="${t||"number"}" step="any" value="${val??""}"></div>`;
+  const d=modal(`<div class="fila"><b style="font-size:17px">${nuevo?"Nueva operación":"Editar operación"} · ${A.nom}</b><button class="btn sec sm" data-x>✕</button></div>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:8px">${inp("oF","Fecha",o.fecha,"date")}${inp("oH","Hora",o.hora,"time")}${inp("oS","Símbolo",esc(o.sim),"text")}</div>
+    <div><label>Dirección</label><div class="seg"><button type="button" id="oB" class="${o.dir==="BUY"?"on":""}">COMPRA</button><button type="button" id="oV" class="${o.dir!=="BUY"?"on":""}">VENTA</button></div></div>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:8px">${inp("oL","Lotes",o.lotes)}${inp("oE","Precio de entrada",o.ent)}${inp("oSL","Stop Loss",o.sl)}${inp("oTP","Take Profit",o.tp)}${inp("oX","Precio de salida",o.sal)}${inp("oP","Resultado $ (vacío = se calcula)",o.auto?"":o.pl)}</div>
+    <div><label>Estrategia / setup</label><input id="oEs" maxlength="80" placeholder="Ej: FVG 1H mitigado + señal IA Explosiva" value="${esc(o.estr||"")}"></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label>Emoción</label>${sel("oEm",["","Tranquilo","Confiado","Dudoso","Ansioso","Con miedo","Euforia","Venganza / revenge","Aburrido"],o.emo)}</div>
+      <div><label>¿Seguí mi plan?</label>${sel("oPl",["","Sí","No"],o.plan)}</div></div>
+    <div><label>Capturas de pantalla (hasta 6)</label>
+      <div id="oCz" style="border:1px dashed var(--line);border-radius:11px;padding:12px;display:grid;gap:8px">
+        <div id="oCl" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px"></div>
+        <label class="btn sec sm" style="margin:0;cursor:pointer;justify-self:center">📷 Elegir imágenes<input type="file" id="oCf" accept="image/*" multiple class="hide"></label>
+        <div class="mut" id="oCm" style="font-size:12px;text-align:center">O toma la captura con Windows+Shift+S y pégala aquí con Ctrl+V.</div></div></div>
+    <div><label>Notas (por qué entré, qué aprendí)</label><textarea id="oN" rows="3" maxlength="1500" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:11px;color:var(--tx);font:inherit;resize:vertical">${esc(o.notas||"")}</textarea></div>
+    <div class="err" id="oErr"></div><button class="btn" id="oG">Guardar operación</button>`,720);
+  let dir=o.dir||"BUY";const sb=x=>{dir=x;d.querySelector("#oB").className=x==="BUY"?"on":"";d.querySelector("#oV").className=x==="SELL"?"on":""};
+  d.querySelector("#oB").onclick=()=>sb("BUY");d.querySelector("#oV").onclick=()=>sb("SELL");
+  let caps=o.ncap?await cargarCaps(o):[];
+  const pintaCaps=()=>{d.querySelector("#oCl").innerHTML=caps.map((c,k)=>`<div style="position:relative"><img src="${c}" style="width:100%;height:70px;object-fit:cover;border-radius:6px"><button type="button" data-q="${k}" class="btn dng sm" style="position:absolute;top:3px;right:3px;padding:1px 6px">✕</button></div>`).join("");
+    d.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{caps.splice(+b.getAttribute("data-q"),1);pintaCaps()})};
+  pintaCaps();
+  const agregar=async fs=>{for(const f of fs){if(caps.length>=6){d.querySelector("#oCm").textContent="Máximo 6 capturas.";break}
+    if(!/^image\//.test(f.type))continue;try{caps.push(await comprimir(f));pintaCaps()}catch(e){d.querySelector("#oCm").textContent="No se pudo leer una imagen"}}};
+  d.querySelector("#oCf").onchange=e=>agregar([...e.target.files]);
+  const alPegar=e=>{const fs=[...((e.clipboardData||{}).items||[])].filter(x=>x.type&&x.type.startsWith("image/")).map(x=>x.getAsFile());if(fs.length){e.preventDefault();agregar(fs)}};
+  document.addEventListener("paste",alPegar);
+  const cerrar=()=>{document.removeEventListener("paste",alPegar);d.remove()};
+  d.querySelector("[data-x]").onclick=cerrar;d.onclick=e=>{if(e.target===d)cerrar()};
+  d.querySelector("#oG").onclick=async()=>{
+    const n=id=>{const x=d.querySelector("#"+id).value;if(x==="")return null;const v=parseFloat(String(x).replace(",","."));return isFinite(v)?v:null};
+    const r={activo:a,fecha:d.querySelector("#oF").value,hora:d.querySelector("#oH").value,sim:d.querySelector("#oS").value.trim()||(a==="oro"?"XAUUSD":"USTEC"),dir,
+      lotes:n("oL"),ent:n("oE"),sl:n("oSL"),tp:n("oTP"),sal:n("oX"),estr:d.querySelector("#oEs").value.trim(),emo:d.querySelector("#oEm").value,plan:d.querySelector("#oPl").value,
+      notas:d.querySelector("#oN").value.trim(),ncap:caps.length,editado:serverTimestamp()};
+    const E=d.querySelector("#oErr");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(r.fecha)){E.textContent="Elige la fecha";return}
+    if(!(r.lotes>0)){E.textContent="Escribe los lotes";return}
+    const plMan=n("oP");
+    if(plMan!=null){r.pl=plMan;r.auto=false}
+    else{if(r.ent==null||r.sal==null){E.textContent="Pon entrada y salida, o escribe el resultado en $";return}r.pl=calcPL(r);r.auto=true}
+    const id=o.id||("op"+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+    d.querySelector("#oG").disabled=true;E.textContent="";
+    try{
+      for(let k=0;k<6;k++){if(k<caps.length)await setDoc(doc(db,"senales_ia_journal",id,"capturas",String(k)),{imagen:caps[k]});
+        else if(k<(o.ncap||0))await deleteDoc(doc(db,"senales_ia_journal",id,"capturas",String(k))).catch(()=>{})}
+      if(nuevo)r.creado=serverTimestamp();
+      await setDoc(doc(db,"senales_ia_journal",id),r,{merge:true});cerrar();toast("Operación guardada");vHist()}
+    catch(e){E.textContent=msgErr(e);d.querySelector("#oG").disabled=false}
   };
 }
+function ajustesJ(){
+  const d=modal(`<div class="fila"><b style="font-size:17px">Ajustes de los journals</b><button class="btn sec sm" data-x>✕</button></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">
+      <div><label>Capital inicial ORO ($)</label><input id="aCo" type="number" step="any" value="${capIni("oro")}"></div>
+      <div><label>Tamaño del contrato ORO (oro = 100)</label><input id="aKo" type="number" step="any" value="${contrato("oro")}"></div>
+      <div><label>Capital inicial NASDAQ ($)</label><input id="aCn" type="number" step="any" value="${capIni("nasdaq")}"></div>
+      <div><label>Valor por punto de 1 lote NASDAQ ($)</label><input id="aKn" type="number" step="any" value="${contrato("nasdaq")}"></div></div>
+    <p class="mut" style="font-size:12.5px">El resultado se calcula como (salida − entrada) × lotes × tamaño del contrato. En el Nasdaq revisa en tu MT5 cuánto vale 1 punto con 1 lote (en muchos brokers es 1 USD; en otros, 10 o 20).</p>
+    <div class="err" id="aE"></div><button class="btn" id="aG">Guardar ajustes</button>`,520);
+  d.querySelector("#aG").onclick=async()=>{const n=id=>parseFloat(d.querySelector("#"+id).value)||0;
+    const c={capital_oro:n("aCo"),contrato_oro:n("aKo")||100,capital_nasdaq:n("aCn"),contrato_nasdaq:n("aKn")||1};
+    try{await setDoc(doc(db,"senales_ia_journal","config"),c,{merge:true});Object.assign(jCfg,c);d.remove();toast("Ajustes guardados");pintarJournal()}
+    catch(e){d.querySelector("#aE").textContent=msgErr(e)}};
+}
+
+// reduce la captura a JPEG de hasta 1600 px y menos de ~700 KB (cabe en un documento de Firestore)
+function comprimir(f){return new Promise((ok,mal)=>{const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1600/w);let q=.8,out="";
+    for(let n=0;n<8;n++){const c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);
+      const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+      out=c.toDataURL("image/jpeg",q);if(out.length<930000)break;if(q>.55)q-=.1;else k*=.8}
+    URL.revokeObjectURL(u);out.length<1000000?ok(out):mal(new Error("muy grande"))};
+  im.onerror=()=>mal(new Error("imagen"));im.src=u})}
 
 function vMt5(){
   $("v-mt5").innerHTML=`<div class="card"><div class="cab">Señal en MetaTrader 5</div>

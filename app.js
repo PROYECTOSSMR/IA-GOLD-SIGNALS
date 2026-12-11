@@ -108,7 +108,7 @@ $("tSalir").onclick=()=>signOut(auth).then(()=>location.reload());
 let unsub=[];
 function entrar(){
   pantalla("app");
-  $("hola").textContent=esAdmin?"Administrador":`Hola, ${nombre}`;
+  $("hola").textContent="Gold Trading Academy · "+(esAdmin?"Administrador":`Hola, ${nombre}`);
   $("tAdm").classList.toggle("hide",!esAdmin);
   const bp=$("bPrueba");
   if(!esAdmin&&perfil&&perfil.prueba&&perfil.vence){const d=Math.max(0,Math.ceil((perfil.vence.toDate()-new Date())/864e5));
@@ -132,7 +132,7 @@ function mostrar(t){tab=t;document.querySelectorAll("#tabs .tab").forEach(b=>b.c
 
 function pintar(a,s){
   const A=ACT[a],c=$("c-"+a);
-  if(!s){c.innerHTML=`<div class="franja" style="background:${A.color}"></div><div class="activo"><span class="punto" style="background:${A.color}"></span>${A.nom}</div><p class="mut" style="margin-top:12px">Todavía no hay señal publicada. Se calcula cada día hábil a las 8:55 ET.</p>`;return}
+  if(!s){c.innerHTML=`<div class="franja" style="background:${A.color}"></div><div class="activo"><span class="punto" style="background:${A.color}"></span>${A.nom}</div><p class="mut" style="margin-top:12px">Todavía no hay señal publicada. Se calcula cada día hábil a las 8:50 ET.</p>`;return}
   const i=Math.max(0,NIV.indexOf(s.nivel)),hoy=s.fecha===hoyNY();
   const ev=(s.eventos_lista||[]);
   let av="";
@@ -145,7 +145,7 @@ function pintar(a,s){
   <div class="cab" style="margin-top:14px">Volatilidad · ${esc(s.hora_inicio||"9:00")}–16:00 ET</div>
   <div class="fila"><div class="nivel" style="color:${NIVC[i]}">${NIVB[i]}</div><div class="rango">≈ ${n0(s.rango)} ${A.u}</div></div>
   <div class="gauge">${[0,1,2,3,4].map(k=>`<i style="${k<=i?"background:"+NIVC[i]:""}"></i>`).join("")}</div>
-  <div class="mut" style="font-size:13px">ATR diario ${n0(s.atr)} ${A.u} · la sesión suele moverse ${Math.round(100*s.rango/(s.atr||1))}% de eso · precio ${esc(s.hora_senal||"8:55")} ET: ${Number(s.precio||0).toFixed(A.dec)}</div>
+  <div class="mut" style="font-size:13px">ATR diario ${n0(s.atr)} ${A.u} · la sesión suele moverse ${Math.round(100*s.rango/(s.atr||1))}% de eso · precio ${esc(s.hora_senal||"8:50")} ET: ${Number(s.precio||0).toFixed(A.dec)}</div>
   ${av}
   <div class="sep"></div>
   <div class="cab" style="margin-bottom:6px">Eventos de hoy · EE. UU. (hora NY)</div>
@@ -153,7 +153,8 @@ function pintar(a,s){
   <div class="sep"></div>
   <div class="fila"><div class="cab">Sesgo · experimental</div><div class="mut" style="font-size:12px">acierto histórico ≈ ${A.acierto}</div></div>
   <div class="fila" style="margin-top:4px"><b style="color:${pc};font-size:17px">${p>=.5?Math.round(p*100)+"% alcista":Math.round((1-p)*100)+"% bajista"}</b><span class="mut">${esc(s.sesgo||"")}</span></div>
-  <div class="barra"><div class="v" style="width:${p*100}%"></div><div class="m"></div><div class="p" style="left:${p*100}%"></div></div>
+  <div class="barra"><div class="v" style="${p>=.5?`left:${(1-p)*100}%;width:${(p-.5)*100}%;background:var(--up)`:`left:50%;width:${(.5-p)*100}%;background:var(--dn)`}"></div><div class="m"></div><div class="p" style="left:${(1-p)*100}%"></div></div>
+  <div class="fila mut" style="font-size:11px;margin-top:2px"><span>◀ Alcista</span><span>Bajista ▶</span></div>
   <div class="mut" style="font-size:12px;margin-top:10px">Calculada ${esc((s.calculado||"").slice(11))} ET · volatilidad con machine learning + red neuronal LSTM</div>`;
 }
 
@@ -338,14 +339,14 @@ function comprimir(f){return new Promise((ok,mal)=>{const u=URL.createObjectURL(
 
 function vMt5(){
   $("v-mt5").innerHTML=`<div class="card"><div class="cab">Señal en MetaTrader 5</div>
-  <p style="margin-top:8px"><b>IA Signals Pro</b> dibuja en tu gráfico el panel con la señal del día y la banda del rango esperado. Es un Asesor Experto <b>solo visual</b>: no abre ni cierra operaciones. Funciona en el gráfico del oro (XAUUSD) y del Nasdaq (USTEC / NAS100 / US100).</p>
+  <p style="margin-top:8px"><b>IA Gold Signals Pro</b> dibuja en tu gráfico el panel con la señal del día y la banda del rango esperado. Es un Asesor Experto <b>solo visual</b>: no abre ni cierra operaciones. Funciona en el gráfico del oro (XAUUSD) y del Nasdaq (USTEC / NAS100 / US100).</p>
   <ol class="pasos">
     <li>Descarga <a href="${ARCHIVO_EX5}" download style="color:var(--gold)">${ARCHIVO_EX5}</a>.</li>
     <li>En MT5: <b>Archivo → Abrir carpeta de datos → MQL5 → Experts</b> y pega el archivo ahí. En el Navegador: <b>Asesores Expertos → clic derecho → Actualizar</b>.</li>
     <li>En MT5: <b>Herramientas → Opciones → Asesores Expertos</b>, marca <b>«Permitir WebRequest para las siguientes URL»</b> y agrega estas dos:<br>
       <code>https://identitytoolkit.googleapis.com</code><br><code>https://firestore.googleapis.com</code></li>
     <li>Abre un gráfico del oro o del Nasdaq (M15 recomendado) y arrastra <b>IA_Senales_Pro</b>. En <b>Parámetros de entrada</b> escribe tu <b>usuario</b> y <b>contraseña</b> de esta app y pulsa Aceptar.</li>
-    <li>Listo: la señal aparece sola a las 8:55 ET. Si ya usas otro Asesor Experto (un copiador o un robot), pon IA Signals Pro en <b>otro gráfico</b>: MT5 permite un solo Asesor por gráfico.</li>
+    <li>Listo: la señal aparece sola a las 8:50 ET. Si ya usas otro Asesor Experto (un copiador o un robot), pon IA Gold Signals Pro en <b>otro gráfico</b>: MT5 permite un solo Asesor por gráfico.</li>
   </ol></div>`;
 }
 function vGuia(){
@@ -374,7 +375,7 @@ function vCuenta(){
 // ====== recomendar ======
 function vRec(){
   const base=location.origin+location.pathname,usu=esAdmin?"":nombre,link=usu?`${base}?ref=${encodeURIComponent(usu)}`:base;
-  const msg=`Te recomiendo IA Gold Signals de Gold Trading Academy: cada día a las 8:55 a. m. (hora de Nueva York) te dice cuánto se van a mover el oro y el Nasdaq en la sesión. Tienes 7 días de prueba gratis, sin tarjeta 👉 ${link}`;
+  const msg=`Te recomiendo IA Gold Signals de Gold Trading Academy: cada día a las 8:50 a. m. (hora de Nueva York) te dice cuánto se van a mover el oro y el Nasdaq en la sesión. Tienes 7 días de prueba gratis, sin tarjeta 👉 ${link}`;
   $("v-rec").innerHTML=`<div class="card" style="max-width:620px;display:grid;gap:12px">
     <div class="cab">🎁 Recomienda IA Gold Signals</div>
     <p>Comparte tu enlace con amigos y compañeros de trading. Al registrarse con él reciben <b>7 días de prueba gratis</b>${usu?" y quedan registrados como recomendados por ti":""}.</p>

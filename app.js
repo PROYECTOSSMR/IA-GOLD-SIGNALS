@@ -152,9 +152,9 @@ function pintar(a,s){
   ${ev.length?ev.map(e=>`<div class="ev ${/FOMC|Powell/.test(e)?"fuerte":""}"><i></i>${esc(e)}</div>`).join(""):'<div class="mut">Sin eventos de alto impacto</div>'}
   <div class="sep"></div>
   <div class="fila"><div class="cab">Sesgo · experimental</div><div class="mut" style="font-size:12px">acierto histórico ≈ ${A.acierto}</div></div>
-  <div class="fila" style="margin-top:4px"><b style="color:${pc};font-size:17px">${Math.round(p*100)}% alcista</b><span class="mut">${esc(s.sesgo||"")}</span></div>
+  <div class="fila" style="margin-top:4px"><b style="color:${pc};font-size:17px">${p>=.5?Math.round(p*100)+"% alcista":Math.round((1-p)*100)+"% bajista"}</b><span class="mut">${esc(s.sesgo||"")}</span></div>
   <div class="barra"><div class="v" style="width:${p*100}%"></div><div class="m"></div><div class="p" style="left:${p*100}%"></div></div>
-  <div class="mut" style="font-size:12px;margin-top:10px">Calculada ${esc((s.calculado||"").slice(11))} ET</div>`;
+  <div class="mut" style="font-size:12px;margin-top:10px">Calculada ${esc((s.calculado||"").slice(11))} ET · volatilidad con machine learning + red neuronal LSTM</div>`;
 }
 
 // ====== JOURNAL DE OPERACIONES (como el Gold Journal): el admin anota, los clientes solo leen ======
@@ -351,14 +351,14 @@ function vMt5(){
 function vGuia(){
   $("v-guia").innerHTML=`<div class="card"><div class="cab">Cómo leer la señal</div>
   <ul class="pasos">
-    <li><b>Nivel y rango:</b> cuánto se espera que se mueva el precio de punta a punta entre las 9:00 y las 16:00 de Nueva York. Error típico ±25 %.</li>
+    <li><b>Nivel y rango:</b> cuánto se espera que se mueva el precio de punta a punta entre las 9:00 y las 16:00 de Nueva York. Error típico ±25 %. Lo calculan dos modelos juntos: un modelo de machine learning (gradient boosting) y una <b>red neuronal LSTM</b> que lee las últimas 96 velas de 15 minutos antes de la apertura.</li>
     <li><b>ATR:</b> lo que se mueve un día completo en promedio (14 sesiones). Sirve de referencia.</li>
     <li><b>Eventos:</b> noticias de EE. UU.; en rojo las de mayor impacto (FOMC, Powell).</li>
     <li><b>Aviso FOMC:</b> en días de tasas de la Fed el movimiento suele ser mayor y llega después del anuncio; usa el «típico» y el «amplio».</li>
-    <li><b>Sesgo (% alcista):</b> experimental. En las pruebas 2018–2026 la dirección acertó ≈51 %, como una moneda. No la uses para decidir compra o venta.</li>
+    <li><b>Sesgo (alcista o bajista):</b> experimental. Muestra hacia dónde se inclina la IA y con qué probabilidad (por ejemplo «56 % bajista»). En las pruebas 2018–2026 la dirección acertó ≈51 %, como una moneda. No la uses para decidir compra o venta.</li>
     <li><b>Úsala para</b> ajustar tus objetivos y tu riesgo: take profit realista, stop acorde a la volatilidad, menos lote en días explosivos, no forzar en días muy tranquilos.</li>
   </ul>
-  <p class="nota" style="text-align:left">Validación fuera de muestra (2018–2026): correlación con el rango real 0,45 en oro y 0,42 en Nasdaq. Herramienta de análisis; no es recomendación de inversión. Operar con apalancamiento puede hacerte perder rápidamente todo el capital invertido.</p></div>`;
+  <p class="nota" style="text-align:left">Validación fuera de muestra, año por año (2018–2026): al agregar la red neuronal LSTM, la correlación con el rango real subió de 0,41 a 0,42 en oro y de 0,42 a 0,45 en Nasdaq, y mejoró en 7 de cada 8 años. Herramienta de análisis; no es recomendación de inversión. Operar con apalancamiento puede hacerte perder rápidamente todo el capital invertido.</p></div>`;
 }
 function vCuenta(){
   if(esAdmin){$("v-cuenta").innerHTML='<div class="card">Eres el administrador: tienes acceso permanente.</div>';return}

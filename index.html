@@ -57,6 +57,9 @@ header .izq{display:flex;align-items:center;gap:10px}
 .punto{width:11px;height:11px;border-radius:50%}
 .nivel{font-size:30px;font-weight:800;line-height:1.1}
 .rango{font-size:30px;font-weight:800;line-height:1.1;white-space:nowrap}
+.graf{height:320px;margin-top:6px;border-radius:12px;overflow:hidden}
+.rec{height:6px;border-radius:4px;background:#282c38;overflow:hidden}.rec i{display:block;height:100%;width:0;border-radius:4px;transition:width .4s}
+.ley{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--mut);margin-top:8px}.ley i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}.ley i.caja{height:9px;background:rgba(242,193,78,.18);border:1px solid rgba(242,193,78,.4)}
 .gauge{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0 8px}
 .gauge i{height:7px;border-radius:4px;background:#282c38}
 .sep{height:1px;background:var(--line);margin:14px 0}
@@ -104,6 +107,7 @@ code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padd
     <div><label>Contraseña</label><input id="lPass" type="password" placeholder="Tu contraseña" autocomplete="current-password"></div>
     <div id="lNewBox" class="hide" style="display:grid;gap:12px">
       <div><label>Repite la contraseña</label><input id="lPass2" type="password" placeholder="Repite la contraseña" autocomplete="new-password"></div>
+      <div><label>Usuario de TradingView <span class="mut" style="font-weight:400">(opcional, para el indicador)</span></label><input id="lTV" maxlength="40" placeholder="Ej: carlos_trader" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
       <p class="mut" style="font-size:12px">Al crear tu cuenta tienes <b>7 días de prueba gratis</b>. Si ya tienes cuenta del Journal, usa «Entrar» con el mismo usuario.</p>
     </div>
     <div class="err" id="lErr"></div>

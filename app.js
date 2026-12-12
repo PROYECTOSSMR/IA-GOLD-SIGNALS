@@ -3,6 +3,7 @@
 if (window.top !== window.self) { try { window.top.location = window.self.location; } catch (e) { document.documentElement.innerHTML = ""; } }
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { createChart, CandlestickSeries, HistogramSeries, LineStyle, createSeriesMarkers } from "./lightweight-charts.mjs";
 import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // ====== CONFIGURACIÓN (mismo proyecto Firebase del Journal) ======
@@ -34,6 +35,7 @@ const ACT = {
 const NIV = ["MUY TRANQUILA","TRANQUILA","NORMAL","ACTIVA","EXPLOSIVA"];
 const NIVB = ["Muy tranquila","Tranquila","Normal","Activa","Explosiva"];
 const NIVC = ["var(--l0)","var(--l1)","var(--l2)","var(--l3)","var(--l4)"];
+const tvOk = s => /^[A-Za-z0-9_.-]{2,40}$/.test(s);
 const hoyNY = () => new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date());
 const fmtF = f => { if (!f) return "—"; const [y,m,d] = f.split("-"); return `${d}/${m}/${y}`; };
 const n0 = v => Math.round(Number(v) || 0).toLocaleString("es-CO");
@@ -69,14 +71,15 @@ function login(){
   if(p.length<8||!/[A-Za-z]/.test(p)||!/[0-9]/.test(p)){E.textContent="La contraseña debe tener al menos 8 caracteres, con letras y números";return}
   if(p.toLowerCase().includes(n.toLowerCase())){E.textContent="La contraseña no puede contener tu usuario";return}
   if(p!==$("lPass2").value){E.textContent="Las contraseñas no coinciden";return}
+  const tv=$("lTV").value.trim().replace(/^@/,"");if(tv&&!tvOk(tv)){E.textContent="Usuario de TradingView no válido (letras, números, punto, guion o guion bajo)";return}
   registrando=true;
-  createUserWithEmailAndPassword(auth,em,p).then(c=>setDoc(doc(db,"ia_usuarios",c.user.uid),perfilPrueba(n))
+  createUserWithEmailAndPassword(auth,em,p).then(c=>setDoc(doc(db,"ia_usuarios",c.user.uid),perfilPrueba(n,tv))
     .then(()=>{registrando=false;iniciar(c.user)})).catch(e=>{registrando=false;E.textContent=msgErr(e)});
 }
 onAuthStateChanged(auth,u=>{if(registrando)return;if(!u){uid=null;pantalla("login");return}iniciar(u)});
 
-function perfilPrueba(n){const p={nombre:n,estado:"activo",prueba:true,vence:Timestamp.fromDate(new Date(Date.now()+DIAS_PRUEBA*864e5)),creado:serverTimestamp()};
-  if(REF&&REF.toLowerCase()!==String(n).toLowerCase())p.ref=REF;return p}
+function perfilPrueba(n,tv){const p={nombre:n,estado:"activo",prueba:true,vence:Timestamp.fromDate(new Date(Date.now()+DIAS_PRUEBA*864e5)),creado:serverTimestamp()};
+  if(REF&&REF.toLowerCase()!==String(n).toLowerCase())p.ref=REF;if(tv)p.tv=tv;return p}
 async function iniciar(u){
   uid=u.uid;esAdmin=uid===ADMIN_UID;
   try{
@@ -115,23 +118,99 @@ function entrar(){
     bp.innerHTML=`<span><b style="color:var(--gold)">Prueba gratis</b> · te ${d===1?"queda 1 día":"quedan "+d+" días"}</span><a class="btn sm" target="_blank" rel="noopener" style="text-decoration:none" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero suscribirme al Indicador IA Gold Signals. Mi usuario es: "+nombre)}">Suscribirme · ${PRECIO}</a>`;
     bp.classList.remove("hide")}else bp.classList.add("hide");
   unsub.forEach(f=>f());unsub=[];
+  Object.keys(G).forEach(k=>{try{G[k].ch.remove()}catch(e){}delete G[k]});
   for(const a of ["oro","nasdaq"]){
+    $("c-"+a).innerHTML=`<div id="s-${a}"></div><div class="sep"></div>
+      <div class="fila"><div class="cab">Gráfico en vivo · velas de 5 min (hora NY)</div><span class="estado" id="gv-${a}"><i style="background:var(--mut)"></i>—</span></div>
+      <div id="gr-${a}" class="mut" style="font-size:12.5px;margin:6px 0 4px"></div><div class="rec" id="gb-${a}"><i></i></div>
+      <div class="graf" id="g-${a}"></div>
+      <div class="ley"><span><i style="background:var(--dn)"></i>Techo IA</span><span><i style="background:var(--up)"></i>Piso IA</span><span><i style="background:var(--gold)"></i>Rango medio</span><span><i class="caja"></i>Sesión 9:00–16:00</span></div>`;
     pintar(a,null);
     unsub.push(onSnapshot(doc(db,"senales_ia",a),
-      s=>{vivo(true);pintar(a,s.exists()?s.data():null)},
-      e=>{vivo(false,e);$("c-"+a).innerHTML=`<p class="mut">${esc(msgErr(e))}</p>`}));
+      s=>{vivo(true);SEN[a]=s.exists()?s.data():null;pintar(a,SEN[a]);dibujar(a)},
+      e=>{vivo(false,e);$("s-"+a).innerHTML=`<p class="mut">${esc(msgErr(e))}</p>`}));
   }
+  subVelas(true);
   if(esAdmin)contarPend();
   mostrar("hoy");
 }
+
+// ====== gráfico en vivo (Lightweight Charts™ de TradingView) ======
+// La app de Windows del administrador sube cada minuto las velas M5 a senales_ia_velas/{oro|nasdaq}.
+const SEN={}, VEL={}, G={};
+let unsubV=[];
+function subVelas(on){
+  unsubV.forEach(f=>f());unsubV=[];
+  if(!on)return;
+  for(const a of ["oro","nasdaq"])unsubV.push(onSnapshot(doc(db,"senales_ia_velas",a),s=>{VEL[a]=s.exists()?s.data():null;dibujar(a)},()=>{}));
+}
+// ahorra lecturas: solo escucha las velas con la app visible y en la pestaña "Señal de hoy"
+document.addEventListener("visibilitychange",()=>{if(auth.currentUser&&!$("app").classList.contains("hide"))subVelas(!document.hidden&&tab==="hoy")});
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function alfa(hex,a){const h=hex.replace("#","");const n=parseInt(h.length===3?h.split("").map(x=>x+x).join(""):h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+function offNY(t){ // segundos que hay que sumar a un tiempo UTC para mostrar la hora de Nueva York
+  const d=new Date(t*1000),p={};new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}).formatToParts(d).forEach(x=>p[x.type]=x.value);
+  return (Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)-d.getTime())/1000}
+function crearGraf(a){
+  const el=$("g-"+a);if(!el)return null;
+  const ch=createChart(el,{autoSize:true,layout:{background:{color:"transparent"},textColor:css("--mut"),fontSize:11,attributionLogo:true},
+    grid:{vertLines:{color:"rgba(255,255,255,.04)"},horzLines:{color:"rgba(255,255,255,.04)"}},
+    rightPriceScale:{borderColor:css("--line"),scaleMargins:{top:.12,bottom:.08}},
+    timeScale:{borderColor:css("--line"),timeVisible:true,secondsVisible:false,rightOffset:6},
+    crosshair:{mode:0},handleScale:{axisPressedMouseMove:true},localization:{locale:"es-CO"}});
+  const som=ch.addSeries(HistogramSeries,{priceScaleId:"som",lastValueVisible:false,priceLineVisible:false,base:0});
+  ch.priceScale("som").applyOptions({scaleMargins:{top:0,bottom:0},visible:false});
+  const vel=ch.addSeries(CandlestickSeries,{upColor:css("--up"),downColor:css("--dn"),borderVisible:false,wickUpColor:css("--up"),wickDownColor:css("--dn"),priceFormat:{type:"price",precision:ACT[a].dec,minMove:a==="oro"?.01:.1}});
+  const g=G[a]={ch,som,vel,lineas:[],extra:[],marcas:createSeriesMarkers(vel,[]),encuadre:false};
+  // la escala de precios incluye el techo y el piso IA para que siempre se vean
+  vel.applyOptions({autoscaleInfoProvider:orig=>{const r=orig();if(!r||!r.priceRange||!g.extra.length)return r;
+    return {...r,priceRange:{minValue:Math.min(r.priceRange.minValue,...g.extra),maxValue:Math.max(r.priceRange.maxValue,...g.extra)}}}});
+  return g;
+}
+function dibujar(a){
+  const V=VEL[a],S=SEN[a],est=$("gv-"+a),inf=$("gr-"+a),bar=$("gb-"+a);
+  if(!est)return;
+  const hoy=hoyNY(), fresco=V&&V.fecha===hoy&&V.actualizado&&(Date.now()-V.actualizado.toDate().getTime())<10*60e3;
+  est.innerHTML=fresco?`<i style="background:var(--up)"></i>${esc(new Intl.DateTimeFormat("es-CO",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",hour12:false}).format(V.actualizado.toDate()))} ET`
+    :`<i style="background:var(--mut)"></i>${V&&V.fecha===hoy?"pausado":"sin datos"}`;
+  const box=$("g-"+a),hayV=!!(V&&V.t&&V.t.length);box.style.display=hayV?"":"none";bar.style.display=hayV?"":"none";box.nextElementSibling.style.display=hayV?"":"none";
+  if(!hayV){inf.textContent="El gráfico se activa los días hábiles de 7:00 a 16:30 ET, cuando la app de IA GOLD SIGNALS envía las velas.";return}
+  const g=G[a]||crearGraf(a);if(!g)return;
+  const off=offNY(V.t[V.t.length-1]),tt=t=>t+off;
+  g.vel.setData(V.t.map((t,i)=>({time:tt(t),open:V.o[i],high:V.h[i],low:V.l[i],close:V.c[i]})));
+  const sHoy=S&&S.fecha===V.fecha&&S.t_inicio_utc, i0=sHoy?S.t_inicio_utc:null, i1=sHoy?S.t_cierre_utc:null;
+  const ni=S?Math.max(0,NIV.indexOf(S.nivel)):2, col=css(["--l0","--l1","--l2","--l3","--l4"][ni]);
+  g.som.setData(V.t.map(t=>({time:tt(t),value:(sHoy&&t>=i0&&t<i1)?1:0,color:alfa(col,.16)})));
+  g.lineas.forEach(l=>g.vel.removePriceLine(l));g.lineas=[];g.extra=[];
+  const pl=(price,color,title,style=LineStyle.Dashed,w=2)=>(g.extra.push(price),g.lineas.push(g.vel.createPriceLine({price,color,lineWidth:w,lineStyle:style,axisLabelVisible:true,title})));
+  let txt="",pct=0;
+  if(sHoy){
+    const R=Number(S.rango)||0, idx=V.t.map((t,i)=>t>=i0&&t<i1?i:-1).filter(i=>i>=0);
+    const tS=i0-600-((i0-600)%300);
+    g.marcas.setMarkers(V.t.includes(tS)?[{time:tt(tS),position:"aboveBar",color:col,shape:"arrowDown",text:`IA ${S.hora_senal||"8:50"} · ${NIVB[ni]}`}]:[]);
+    if(idx.length){
+      const hi=Math.max(...idx.map(i=>V.h[i])),lo=Math.min(...idx.map(i=>V.l[i])),o9=V.o[idx[0]],rec=hi-lo;pct=R?rec/R:0;
+      pl(lo+R,css("--dn"),"Techo IA");pl(hi-R,css("--up"),"Piso IA");
+      pl(o9+R/2,css("--gold"),"",LineStyle.Dotted,1);pl(o9-R/2,css("--gold"),"",LineStyle.Dotted,1);
+      txt=`Recorrido ${n0(rec)} de ≈${n0(R)} ${ACT[a].u} · <b style="color:${pct>=1?css("--dn"):css("--tx")}">${Math.round(pct*100)}% del rango IA</b>`+(pct>=1?" · rango esperado completado":"");
+    }else{
+      const p0=Number(S.precio)||V.c[V.c.length-1];
+      pl(p0+R/2,css("--gold"),"½ rango",LineStyle.Dotted,1);pl(p0-R/2,css("--gold"),"½ rango",LineStyle.Dotted,1);
+      txt=`Señal lista · la sesión empieza a las ${esc(S.hora_inicio||"9:00")} ET · rango esperado ≈${n0(R)} ${ACT[a].u}`;
+    }
+  }else{g.marcas.setMarkers([]);txt="Esperando la señal de hoy (8:50 ET)."}
+  inf.innerHTML=txt;bar.firstChild.style.width=Math.min(100,pct*100)+"%";bar.firstChild.style.background=pct>=1?css("--dn"):col;
+  if(!g.encuadre){g.ch.timeScale().fitContent();g.encuadre=true}
+}
+
 function vivo(ok,e){$("vivo").innerHTML=ok?'<i style="background:var(--up)"></i><span>En vivo</span>':`<i style="background:var(--dn)"></i><span>${esc(e?msgErr(e):"Sin conexión")}</span>`}
 $("tabs").onclick=e=>{const t=e.target.getAttribute("data-t");if(t)mostrar(t)};
-function mostrar(t){tab=t;document.querySelectorAll("#tabs .tab").forEach(b=>b.classList.toggle("on",b.getAttribute("data-t")===t));
+function mostrar(t){const antes=tab;tab=t;if((antes==="hoy")!==(t==="hoy"))subVelas(t==="hoy"&&!document.hidden);document.querySelectorAll("#tabs .tab").forEach(b=>b.classList.toggle("on",b.getAttribute("data-t")===t));
   ["hoy","hist","mt5","guia","cuenta","rec","admin"].forEach(x=>$("v-"+x).classList.toggle("hide",x!==t));
   ({hist:vHist,mt5:vMt5,guia:vGuia,cuenta:vCuenta,rec:vRec,admin:vAdmin}[t]||(()=>{}))();}
 
 function pintar(a,s){
-  const A=ACT[a],c=$("c-"+a);
+  const A=ACT[a],c=$("s-"+a);
   if(!s){c.innerHTML=`<div class="franja" style="background:${A.color}"></div><div class="activo"><span class="punto" style="background:${A.color}"></span>${A.nom}</div><p class="mut" style="margin-top:12px">Todavía no hay señal publicada. Se calcula cada día hábil a las 8:50 ET.</p>`;return}
   const i=Math.max(0,NIV.indexOf(s.nivel)),hoy=s.fecha===hoyNY();
   const ev=(s.eventos_lista||[]);
@@ -369,7 +448,14 @@ function vCuenta(){
   <div class="fila"><span class="mut">Estado</span><b style="color:var(--up)">${perfil&&perfil.prueba?"Prueba gratis":"Activa"}</b></div>
   <div class="fila"><span class="mut">Precio</span><b>${PRECIO}</b></div>
   <div class="fila"><span class="mut">Vence</span><b>${v?v.toLocaleDateString("es-CO"):"—"} (${dias} días)</b></div>
+  <div class="sep"></div><div class="cab">Indicador en TradingView</div>
+  <div class="mut" style="font-size:13px">Escribe tu usuario de TradingView (el que aparece en tu perfil). Te daremos acceso al indicador «IA GOLD SIGNALS» y lo encontrarás en Indicadores → Solo por invitación.</div>
+  <div style="display:flex;gap:8px"><input id="cTV" maxlength="40" placeholder="Tu usuario de TradingView" value="${esc(perfil&&perfil.tv||"")}" autocapitalize="none" spellcheck="false"><button class="btn sm" id="cTVg" style="white-space:nowrap">Guardar</button></div>
+  <div class="mut" style="font-size:12.5px" id="cTVe">${perfil&&perfil.tv?(perfil.tv_dado===perfil.tv?'<span style="color:var(--up)">✓ Acceso activo en TradingView</span>':'Acceso en trámite: lo activamos en breve.'):""}</div>
   <a class="btn" target="_blank" rel="noopener" style="text-decoration:none;text-align:center" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero renovar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}">Renovar por WhatsApp</a></div>`;
+  $("cTVg").onclick=async()=>{const t=$("cTV").value.trim().replace(/^@/,"");
+    if(!tvOk(t)){toast("Usuario de TradingView no válido");return}
+    try{await updateDoc(doc(db,"ia_usuarios",uid),{tv:t});perfil.tv=t;toast("Usuario de TradingView guardado");vCuenta()}catch(e){toast(msgErr(e))}};
 }
 
 // ====== recomendar ======
@@ -398,7 +484,7 @@ async function vAdmin(){
   const v=$("v-admin");v.innerHTML='<div class="card mut">Cargando clientes…</div>';
   try{
     const q=await getDocs(collection(db,"ia_usuarios"));subs=[];
-    q.forEach(d=>{const x=d.data();subs.push({id:d.id,nombre:x.nombre,ref:x.ref||"",ref_premiado:!!x.ref_premiado,premios:x.premios||0,estado:x.estado,prueba:!!x.prueba,vence:x.vence&&x.vence.toDate?x.vence.toDate():null,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0})});
+    q.forEach(d=>{const x=d.data();subs.push({id:d.id,nombre:x.nombre,ref:x.ref||"",ref_premiado:!!x.ref_premiado,premios:x.premios||0,tv:x.tv||"",tv_dado:x.tv_dado||"",estado:x.estado,prueba:!!x.prueba,vence:x.vence&&x.vence.toDate?x.vence.toDate():null,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0})});
     const ahora=new Date(),est=x=>x.estado==="activo"?(x.vence&&x.vence>ahora?(x.prueba?"prueba":"activa"):(x.prueba?"prueba terminada":"vencida")):x.estado;
     const ord={pendiente:0,"prueba terminada":1,vencida:2,prueba:3,activa:4,bloqueado:5};
     subs.sort((a,b)=>(ord[est(a)]-ord[est(b)])||((a.vence||0)-(b.vence||0)));
@@ -407,17 +493,34 @@ async function vAdmin(){
     const refs={};subs.forEach(x=>{if(x.ref){refs[x.ref]=refs[x.ref]||{n:0,p:0};refs[x.ref].n++;if(est(x)==="activa")refs[x.ref].p++}});
     const topRef=Object.entries(refs).sort((a,b)=>b[1].n-a[1].n);
     v.innerHTML=`<div class="card"><div class="fila" style="margin-bottom:10px"><div class="cab">Clientes del Indicador IA</div><div class="mut" style="font-size:13px">${act} pagando · ${pru} en prueba · ${subs.length} en total</div></div>
-    <div class="tw"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Vence</th><th>Registro</th><th>Recomendado por</th><th></th></tr></thead><tbody>${
+    ${(()=>{const dar=subs.filter(x=>["activa","prueba"].includes(est(x))&&x.tv&&x.tv_dado!==x.tv).length,qui=subs.filter(x=>!["activa","prueba"].includes(est(x))&&x.tv_dado).length;return dar||qui?`<div class="aviso" style="margin:0 0 12px;border-color:var(--gold)"><b>TradingView:</b> ${dar?`${dar} por dar acceso`:""}${dar&&qui?" · ":""}${qui?`${qui} por quitar acceso`:""}. Hazlo en la página del script → «Manage access», y luego márcalo aquí.</div>`:""})()}
+    <div class="tw"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Vence</th><th>TradingView</th><th>Registro</th><th>Recomendado por</th><th></th></tr></thead><tbody>${
       subs.map(x=>{const e=est(x),d=x.vence?Math.ceil((x.vence-ahora)/864e5):null;
         return `<tr><td><b>${esc(x.nombre)}</b></td><td><span class="pill" style="background:#1e222d;color:${col[e]}">${e}</span></td>
-        <td>${x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
+        <td>${x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}</td><td>${tvCelda(x,e)}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
         <td><button class="btn sm" data-u="${x.id}" data-d="30">+30 días</button> <button class="btn sm" data-u="${x.id}" data-d="365">+1 año</button> <button class="btn sec sm" data-u="${x.id}" data-d="7">+7</button> ${e!=="bloqueado"?`<button class="btn dng sm" data-u="${x.id}" data-b="1">Bloquear</button>`:""}</td></tr>`}).join("")
     }</tbody></table></div>
     ${topRef.length?`<div class="sep"></div><div class="cab" style="margin-bottom:6px">🎁 Recomendaciones</div><div class="tw"><table><thead><tr><th>Usuario que recomendó</th><th>Registrados</th><th>Ya pagan</th><th>Días ganados</th></tr></thead><tbody>${topRef.map(([k,v])=>{const q=subs.find(s=>String(s.nombre).toLowerCase()===k.toLowerCase());return `<tr><td><b>${esc(k)}</b></td><td>${v.n}</td><td style="color:var(--up);font-weight:700">${v.p}</td><td>${q&&q.premios?"+"+q.premios:"—"}</td></tr>`}).join("")}</tbody></table></div>`:""}
     <p class="nota" style="text-align:left">Premio por recomendar: cuando actives con «+30 días» o «+1 año» a alguien que llegó recomendado, la app te preguntará si das ${PREMIO_MES} o ${PREMIO_ANUAL} días a quien lo recomendó (solo la primera vez que paga). Cada cuenta nueva recibe 7 días de prueba gratis. «+30 días» (mensual) o «+1 año» (anual) activan la suscripción pagada y suman desde hoy, o desde el vencimiento si aún está vigente (así no pierde los días de prueba que le queden). Al vencer, pierde el acceso solo, en la app y en MT5.</p></div>`;
     v.querySelectorAll("button[data-u]").forEach(b=>b.onclick=()=>accion(b));
+    v.querySelectorAll("button[data-tv]").forEach(b=>b.onclick=()=>accionTV(b));
   }catch(e){v.innerHTML=`<div class="card mut">${esc(msgErr(e))}</div>`}
 }
+// TradingView: tú das o quitas el acceso en la página del script (botón «Manage access») y aquí lo marcas
+function tvCelda(x,e){
+  const vig=e==="activa"||e==="prueba";
+  if(!x.tv&&!x.tv_dado)return '<span class="mut">—</span>';
+  let h=x.tv?`<b>${esc(x.tv)}</b> <button class="btn sec sm" data-tv="${x.id}" data-k="copiar" title="Copiar">⧉</button>`:"";
+  if(vig&&x.tv&&x.tv_dado!==x.tv)h+=`<div><button class="btn sm" data-tv="${x.id}" data-k="dar">Marcar acceso dado</button>${x.tv_dado?` <span class="mut" style="font-size:12px">· quitar a ${esc(x.tv_dado)}</span>`:""}</div>`;
+  else if(!vig&&x.tv_dado)h+=`<div><span class="pill" style="background:#3a1d1f;color:#ff9a9a">quitar acceso</span> <button class="btn dng sm" data-tv="${x.id}" data-k="quitar">Marcar quitado</button></div>`;
+  else if(x.tv_dado)h+=` <span style="color:var(--up)" title="Acceso dado">✓</span>`;
+  return h}
+async function accionTV(b){
+  const id=b.getAttribute("data-tv"),k=b.getAttribute("data-k"),x=subs.find(s=>s.id===id);
+  if(k==="copiar"){try{await navigator.clipboard.writeText(x.tv);toast(`Copiado: ${x.tv}`)}catch(e){toast(x.tv)}return}
+  b.disabled=true;
+  try{await updateDoc(doc(db,"ia_usuarios",id),{tv_dado:k==="dar"?x.tv:""});toast(k==="dar"?`${x.tv}: marcado con acceso`:`${x.nombre}: acceso quitado`);vAdmin()}
+  catch(e){toast(msgErr(e));b.disabled=false}}
 async function accion(b){
   const id=b.getAttribute("data-u"),x=subs.find(s=>s.id===id);b.disabled=true;
   try{

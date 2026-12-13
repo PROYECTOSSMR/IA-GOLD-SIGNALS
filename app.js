@@ -502,14 +502,14 @@ function vCuenta(){
   <div class="fila"><span class="mut">Precio</span><b>${PRECIO}</b></div>
   <div class="fila"><span class="mut">Vence</span><b>${v?v.toLocaleDateString("es-CO"):"—"} (${dias} días)</b></div>
   <div class="sep"></div><div class="cab">${perfil&&perfil.prueba?"Suscribirme":"Renovar o pasar al plan anual"}</div>
-  <div class="mut" style="font-size:13px">Los días se suman a los que ya tienes. Pago seguro con PayPal o tarjeta; se activa solo en segundos.</div>
+  <div class="mut" style="font-size:13px">Los días se suman a los que ya tienes. ${PP_VISIBLE?"Pago seguro con PayPal o tarjeta; se activa solo en segundos.":"Escríbenos por WhatsApp y te activamos en breve."}</div>
   <div id="cPago"></div>
 ${perfil&&perfil.ultimo_pago?`<div class="mut" style="font-size:12.5px">Último pago: ${esc(perfil.ultimo_pago.plan)} · ${Number(perfil.ultimo_pago.monto||0)} USD · ${perfil.ultimo_pago.fecha&&perfil.ultimo_pago.fecha.toDate?perfil.ultimo_pago.fecha.toDate().toLocaleDateString("es-CO"):""}</div>`:""}
   <div class="sep"></div><div class="cab">Indicador en TradingView</div>
   <div class="mut" style="font-size:13px">Escribe tu usuario de TradingView (el que aparece en tu perfil). Te daremos acceso al indicador «IA GOLD SIGNALS» y lo encontrarás en Indicadores → Solo por invitación.</div>
   <div style="display:flex;gap:8px"><input id="cTV" maxlength="40" placeholder="Tu usuario de TradingView" value="${esc(perfil&&perfil.tv||"")}" autocapitalize="none" spellcheck="false"><button class="btn sm" id="cTVg" style="white-space:nowrap">Guardar</button></div>
   <div class="mut" style="font-size:12.5px" id="cTVe">${perfil&&perfil.tv?(perfil.tv_dado===perfil.tv?'<span style="color:var(--up)">✓ Acceso activo en TradingView</span>':'Acceso en trámite: lo activamos en breve.'):""}</div>
-  <a class="btn" target="_blank" rel="noopener" style="text-decoration:none;text-align:center" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero renovar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}">Renovar por WhatsApp</a></div>`;
+  </div>`;
   pagos($("cPago"));
   $("cTVg").onclick=async()=>{const t=$("cTV").value.trim().replace(/^@/,"");
     if(!tvOk(t)){toast("Usuario de TradingView no válido");return}

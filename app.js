@@ -18,6 +18,13 @@ const FB = {
 const ADMIN_UID = "RzmhYB8ndpbslZ982ufSluTlxNG3";
 const WHATSAPP = "573003840905";
 const PRECIO = "29 USD al mes o 249 USD al año";
+// ---- pagos con PayPal (la activación la hace el servidor de pagos al recibir el aviso de PayPal) ----
+const PAYPAL_CLIENT = "ARsrrbi0w_AVJ8wOcGGUsrVa13dIHignneZsn-pDTd5oGB-XZVckMKumbQKbYGNThAL0jvU8nVMzxCNO";   // sandbox (pruebas)
+const PLANES = {mensual:{usd:"29.00",txt:"Mensual",det:"29 USD · 30 días"},anual:{usd:"249.00",txt:"Anual",det:"249 USD · 12 meses (20,75 USD/mes)"}};
+const PAYPAL_ACTIVO = false;   // false = botones ocultos para los clientes (modo prueba); se ven solo con ?prueba_pago=1
+const PP_VISIBLE = PAYPAL_ACTIVO || new URLSearchParams(location.search).get("prueba_pago")==="1";
+let PLAN_URL = (new URLSearchParams(location.search).get("plan")||"").toLowerCase();
+if(!PLANES[PLAN_URL])PLAN_URL="";
 const DIAS_PRUEBA = 7;
 const PREMIO_MES = 7, PREMIO_ANUAL = 30;           // días gratis para quien recomienda, cuando su recomendado paga
 const ARCHIVO_EX5 = "IA_Senales_Pro.ex5";          // súbelo a esta misma carpeta del repositorio
@@ -95,12 +102,13 @@ async function iniciar(u){
 function espera(est,vence){
   pantalla("espera");
   const T={pendiente:"Suscripción pendiente",vencida:perfil&&perfil.prueba?"Tu prueba gratis terminó":"Suscripción vencida",bloqueado:"Acceso bloqueado"}[est];
-  const M={pendiente:`Hola ${nombre}. Tu cuenta está creada. Para activar el Indicador IA (${PRECIO}) escríbenos por WhatsApp con tu usuario «${nombre}». Cuando se active, toca «Revisar de nuevo».`,
-    vencida:perfil&&perfil.prueba?`Hola ${nombre}. Tu prueba gratis de ${DIAS_PRUEBA} días terminó. Suscríbete (${PRECIO}) por WhatsApp para seguir recibiendo las señales.`
-      :`Hola ${nombre}. Tu suscripción venció el ${vence?vence.toLocaleDateString("es-CO"):"—"}. Renuévala por WhatsApp (${PRECIO}) para seguir recibiendo las señales.`,
+  const M={pendiente:`Hola ${nombre}. Tu cuenta está creada. Activa el Indicador IA (${PRECIO}) pagando aquí abajo con PayPal o tarjeta: se activa solo en segundos.`,
+    vencida:perfil&&perfil.prueba?`Hola ${nombre}. Tu prueba gratis de ${DIAS_PRUEBA} días terminó. Suscríbete aquí abajo (${PRECIO}) para seguir recibiendo las señales.`
+      :`Hola ${nombre}. Tu suscripción venció el ${vence?vence.toLocaleDateString("es-CO"):"—"}. Renuévala aquí abajo (${PRECIO}) para seguir recibiendo las señales.`,
     bloqueado:"Tu acceso fue desactivado. Comunícate por WhatsApp."}[est];
   $("esT").textContent=T;$("esM").textContent=M;
-  $("esW").textContent=est==="vencida"?(perfil&&perfil.prueba?"Suscribirme por WhatsApp":"Renovar por WhatsApp"):"Activar por WhatsApp";
+  if(est!=='bloqueado')pagos($("esPago"));else $("esPago").innerHTML='';
+  $("esW").textContent=est==="bloqueado"?"Escribir por WhatsApp":"Prefiero pagar por WhatsApp";
   $("esW").href=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hola, quiero ${est==="vencida"?"renovar":"activar"} el Indicador IA Gold Signals. Mi usuario es: ${nombre}`)}`;
 }
 $("esR").onclick=()=>{if(auth.currentUser)iniciar(auth.currentUser)};
@@ -115,7 +123,8 @@ function entrar(){
   $("tAdm").classList.toggle("hide",!esAdmin);
   const bp=$("bPrueba");
   if(!esAdmin&&perfil&&perfil.prueba&&perfil.vence){const d=Math.max(0,Math.ceil((perfil.vence.toDate()-new Date())/864e5));
-    bp.innerHTML=`<span><b style="color:var(--gold)">Prueba gratis</b> · te ${d===1?"queda 1 día":"quedan "+d+" días"}</span><a class="btn sm" target="_blank" rel="noopener" style="text-decoration:none" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero suscribirme al Indicador IA Gold Signals. Mi usuario es: "+nombre)}">Suscribirme · ${PRECIO}</a>`;
+    bp.innerHTML=`<span><b style="color:var(--gold)">Prueba gratis</b> · te ${d===1?"queda 1 día":"quedan "+d+" días"}</span><button class="btn sm" id="bpPagar">Suscribirme · ${PRECIO}</button>`;
+    $("bpPagar").onclick=()=>mostrar("cuenta");
     bp.classList.remove("hide")}else bp.classList.add("hide");
   unsub.forEach(f=>f());unsub=[];
   Object.keys(G).forEach(k=>{try{G[k].ch.remove()}catch(e){}delete G[k]});
@@ -132,7 +141,7 @@ function entrar(){
   }
   subVelas(true);
   if(esAdmin)contarPend();
-  mostrar("hoy");
+  mostrar(PLAN_URL&&!esAdmin?"cuenta":"hoy");
 }
 
 // ====== gráfico en vivo (Lightweight Charts™ de TradingView) ======
@@ -201,6 +210,48 @@ function dibujar(a){
   }else{g.marcas.setMarkers([]);txt="Esperando la señal de hoy (8:50 ET)."}
   inf.innerHTML=txt;bar.firstChild.style.width=Math.min(100,pct*100)+"%";bar.firstChild.style.background=pct>=1?css("--dn"):col;
   if(!g.encuadre){g.ch.timeScale().fitContent();g.encuadre=true}
+}
+
+
+// ====== pagos con PayPal ======
+let ppCarga=null;
+function cargarPayPal(){
+  if(window.paypal)return Promise.resolve(window.paypal);
+  if(ppCarga)return ppCarga;
+  ppCarga=new Promise((ok,mal)=>{const s=document.createElement("script");
+    s.src=`https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(PAYPAL_CLIENT)}&currency=USD&intent=capture&components=buttons&enable-funding=card&disable-funding=paylater,venmo&locale=es_XC`;
+    s.onload=()=>ok(window.paypal);s.onerror=()=>{ppCarga=null;mal(new Error("No se pudo cargar PayPal"))};document.head.appendChild(s)});
+  return ppCarga;
+}
+function pagos(cont){
+  if(!cont||esAdmin)return;
+  if(!PP_VISIBLE){cont.innerHTML=`<a class="btn" style="text-decoration:none;display:block;text-align:center" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero pagar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}">Pagar por WhatsApp</a>`;return}
+  let plan=PLAN_URL||"anual";
+  cont.innerHTML=`<div class="planes">${Object.entries(PLANES).map(([k,v])=>`<button class="plan${k===plan?" sel":""}" data-plan="${k}"><b>${v.txt}</b><span>${v.det}</span>${k==="anual"?'<i>Ahorra 99 USD</i>':""}</button>`).join("")}</div>
+    <div class="ppbox"><div class="mut" style="font-size:13px">Cargando PayPal…</div></div>
+    <div class="mut" style="font-size:12px;margin-top:6px">¿Prefieres pagar de otra forma? <a style="color:var(--gold)" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero pagar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></div>`;
+  cont.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.getAttribute("data-plan");cont.querySelectorAll("[data-plan]").forEach(x=>x.classList.toggle("sel",x===b))});
+  const caja=cont.querySelector(".ppbox");
+  cargarPayPal().then(pp=>{caja.innerHTML="";
+    pp.Buttons({
+      style:{layout:"vertical",color:"gold",shape:"pill",label:"pay",height:45},
+      createOrder:(d,actions)=>actions.order.create({intent:"CAPTURE",
+        purchase_units:[{reference_id:plan,custom_id:`${uid}|${plan}`,description:`IA Gold Signals · plan ${PLANES[plan].txt.toLowerCase()} · ${nombre}`,
+          amount:{currency_code:"USD",value:PLANES[plan].usd}}],
+        application_context:{brand_name:"Gold Trading Academy",shipping_preference:"NO_SHIPPING",user_action:"PAY_NOW"}}),
+      onApprove:(d,actions)=>actions.order.capture().then(()=>{caja.innerHTML=`<div class="aviso" style="border-color:var(--up)"><b style="color:var(--up)">✓ Pago recibido.</b> Activando tu suscripción… (unos segundos)</div>`;esperarActivacion()}),
+      onCancel:()=>toast("Pago cancelado"),
+      onError:e=>{console.error(e);toast("PayPal no pudo procesar el pago. Intenta de nuevo o con otra tarjeta.")}
+    }).render(caja);
+  }).catch(e=>{caja.innerHTML=`<div class="mut" style="font-size:13px">${esc(e.message)}. Revisa tu conexión o paga por WhatsApp.</div>`});
+}
+function esperarActivacion(){
+  const antes=perfil&&perfil.vence&&perfil.vence.toMillis?perfil.vence.toMillis():0;let listo=false;
+  const off=onSnapshot(doc(db,"ia_usuarios",uid),s=>{const x=s.data()||{};const v=x.vence&&x.vence.toMillis?x.vence.toMillis():0;
+    if(!listo&&x.estado==="activo"&&v>antes&&v>Date.now()){listo=true;off();perfil=x;
+      toast(`Suscripción activa hasta ${new Date(v).toLocaleDateString("es-CO")}. ¡Gracias!`);
+      if(!$("app").classList.contains("hide")){if(tab==="cuenta")vCuenta()}else iniciar(auth.currentUser)}});
+  setTimeout(()=>{if(!listo){off();toast("Tu pago está registrado. Si en unos minutos no se activa, escríbenos por WhatsApp con tu usuario.")}},120000);
 }
 
 function vivo(ok,e){$("vivo").innerHTML=ok?'<i style="background:var(--up)"></i><span>En vivo</span>':`<i style="background:var(--dn)"></i><span>${esc(e?msgErr(e):"Sin conexión")}</span>`}
@@ -448,11 +499,16 @@ function vCuenta(){
   <div class="fila"><span class="mut">Estado</span><b style="color:var(--up)">${perfil&&perfil.prueba?"Prueba gratis":"Activa"}</b></div>
   <div class="fila"><span class="mut">Precio</span><b>${PRECIO}</b></div>
   <div class="fila"><span class="mut">Vence</span><b>${v?v.toLocaleDateString("es-CO"):"—"} (${dias} días)</b></div>
+  <div class="sep"></div><div class="cab">${perfil&&perfil.prueba?"Suscribirme":"Renovar o pasar al plan anual"}</div>
+  <div class="mut" style="font-size:13px">Los días se suman a los que ya tienes. Pago seguro con PayPal o tarjeta; se activa solo en segundos.</div>
+  <div id="cPago"></div>
+${perfil&&perfil.ultimo_pago?`<div class="mut" style="font-size:12.5px">Último pago: ${esc(perfil.ultimo_pago.plan)} · ${Number(perfil.ultimo_pago.monto||0)} USD · ${perfil.ultimo_pago.fecha&&perfil.ultimo_pago.fecha.toDate?perfil.ultimo_pago.fecha.toDate().toLocaleDateString("es-CO"):""}</div>`:""}
   <div class="sep"></div><div class="cab">Indicador en TradingView</div>
   <div class="mut" style="font-size:13px">Escribe tu usuario de TradingView (el que aparece en tu perfil). Te daremos acceso al indicador «IA GOLD SIGNALS» y lo encontrarás en Indicadores → Solo por invitación.</div>
   <div style="display:flex;gap:8px"><input id="cTV" maxlength="40" placeholder="Tu usuario de TradingView" value="${esc(perfil&&perfil.tv||"")}" autocapitalize="none" spellcheck="false"><button class="btn sm" id="cTVg" style="white-space:nowrap">Guardar</button></div>
   <div class="mut" style="font-size:12.5px" id="cTVe">${perfil&&perfil.tv?(perfil.tv_dado===perfil.tv?'<span style="color:var(--up)">✓ Acceso activo en TradingView</span>':'Acceso en trámite: lo activamos en breve.'):""}</div>
   <a class="btn" target="_blank" rel="noopener" style="text-decoration:none;text-align:center" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero renovar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}">Renovar por WhatsApp</a></div>`;
+  pagos($("cPago"));
   $("cTVg").onclick=async()=>{const t=$("cTV").value.trim().replace(/^@/,"");
     if(!tvOk(t)){toast("Usuario de TradingView no válido");return}
     try{await updateDoc(doc(db,"ia_usuarios",uid),{tv:t});perfil.tv=t;toast("Usuario de TradingView guardado");vCuenta()}catch(e){toast(msgErr(e))}};
@@ -484,7 +540,7 @@ async function vAdmin(){
   const v=$("v-admin");v.innerHTML='<div class="card mut">Cargando clientes…</div>';
   try{
     const q=await getDocs(collection(db,"ia_usuarios"));subs=[];
-    q.forEach(d=>{const x=d.data();subs.push({id:d.id,nombre:x.nombre,ref:x.ref||"",ref_premiado:!!x.ref_premiado,premios:x.premios||0,tv:x.tv||"",tv_dado:x.tv_dado||"",estado:x.estado,prueba:!!x.prueba,vence:x.vence&&x.vence.toDate?x.vence.toDate():null,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0})});
+    q.forEach(d=>{const x=d.data();subs.push({id:d.id,nombre:x.nombre,ref:x.ref||"",ref_premiado:!!x.ref_premiado,premios:x.premios||0,tv:x.tv||"",tv_dado:x.tv_dado||"",pago:x.ultimo_pago||null,estado:x.estado,prueba:!!x.prueba,vence:x.vence&&x.vence.toDate?x.vence.toDate():null,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0})});
     const ahora=new Date(),est=x=>x.estado==="activo"?(x.vence&&x.vence>ahora?(x.prueba?"prueba":"activa"):(x.prueba?"prueba terminada":"vencida")):x.estado;
     const ord={pendiente:0,"prueba terminada":1,vencida:2,prueba:3,activa:4,bloqueado:5};
     subs.sort((a,b)=>(ord[est(a)]-ord[est(b)])||((a.vence||0)-(b.vence||0)));
@@ -497,7 +553,7 @@ async function vAdmin(){
     <div class="tw"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Vence</th><th>TradingView</th><th>Registro</th><th>Recomendado por</th><th></th></tr></thead><tbody>${
       subs.map(x=>{const e=est(x),d=x.vence?Math.ceil((x.vence-ahora)/864e5):null;
         return `<tr><td><b>${esc(x.nombre)}</b></td><td><span class="pill" style="background:#1e222d;color:${col[e]}">${e}</span></td>
-        <td>${x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}</td><td>${tvCelda(x,e)}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
+        <td>${x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}${x.pago?`<div class="mut" style="font-size:11.5px">💳 ${esc(x.pago.medio||"")} · ${esc(x.pago.plan||"")} · ${x.pago.fecha&&x.pago.fecha.toDate?x.pago.fecha.toDate().toLocaleDateString("es-CO"):""}</div>`:""}</td><td>${tvCelda(x,e)}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
         <td><button class="btn sm" data-u="${x.id}" data-d="30">+30 días</button> <button class="btn sm" data-u="${x.id}" data-d="365">+1 año</button> <button class="btn sec sm" data-u="${x.id}" data-d="7">+7</button> ${e!=="bloqueado"?`<button class="btn dng sm" data-u="${x.id}" data-b="1">Bloquear</button>`:""}</td></tr>`}).join("")
     }</tbody></table></div>
     ${topRef.length?`<div class="sep"></div><div class="cab" style="margin-bottom:6px">🎁 Recomendaciones</div><div class="tw"><table><thead><tr><th>Usuario que recomendó</th><th>Registrados</th><th>Ya pagan</th><th>Días ganados</th></tr></thead><tbody>${topRef.map(([k,v])=>{const q=subs.find(s=>String(s.nombre).toLowerCase()===k.toLowerCase());return `<tr><td><b>${esc(k)}</b></td><td>${v.n}</td><td style="color:var(--up);font-weight:700">${v.p}</td><td>${q&&q.premios?"+"+q.premios:"—"}</td></tr>`}).join("")}</tbody></table></div>`:""}

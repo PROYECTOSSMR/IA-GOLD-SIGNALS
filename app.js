@@ -116,16 +116,17 @@ $("esS").onclick=()=>signOut(auth).then(()=>location.reload());
 $("tSalir").onclick=()=>signOut(auth).then(()=>location.reload());
 
 // ====== app ======
+function bannerPrueba(){const bp=$("bPrueba");
+  if(!esAdmin&&perfil&&perfil.prueba&&perfil.vence){const d=Math.max(0,Math.ceil((perfil.vence.toDate()-new Date())/864e5));
+    bp.innerHTML=`<span><b style="color:var(--gold)">Prueba gratis</b> · te ${d===1?"queda 1 día":"quedan "+d+" días"}</span><button class="btn sm" id="bpPagar">Suscribirme · ${PRECIO}</button>`;
+    $("bpPagar").onclick=()=>mostrar("cuenta");
+    bp.classList.remove("hide")}else bp.classList.add("hide")}
 let unsub=[];
 function entrar(){
   pantalla("app");
   $("hola").textContent="Gold Trading Academy · "+(esAdmin?"Administrador":`Hola, ${nombre}`);
   $("tAdm").classList.toggle("hide",!esAdmin);
-  const bp=$("bPrueba");
-  if(!esAdmin&&perfil&&perfil.prueba&&perfil.vence){const d=Math.max(0,Math.ceil((perfil.vence.toDate()-new Date())/864e5));
-    bp.innerHTML=`<span><b style="color:var(--gold)">Prueba gratis</b> · te ${d===1?"queda 1 día":"quedan "+d+" días"}</span><button class="btn sm" id="bpPagar">Suscribirme · ${PRECIO}</button>`;
-    $("bpPagar").onclick=()=>mostrar("cuenta");
-    bp.classList.remove("hide")}else bp.classList.add("hide");
+  bannerPrueba();
   unsub.forEach(f=>f());unsub=[];
   Object.keys(G).forEach(k=>{try{G[k].ch.remove()}catch(e){}delete G[k]});
   for(const a of ["oro","nasdaq"]){
@@ -215,12 +216,13 @@ function dibujar(a){
 
 // ====== pagos con PayPal ======
 let ppCarga=null;
+function sdkPayPal(loc){return new Promise((ok,mal)=>{const s=document.createElement("script");
+    s.src=`https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(PAYPAL_CLIENT)}&currency=USD&intent=capture&components=buttons${loc?"&locale="+loc:""}`;
+    s.onload=()=>window.paypal?ok(window.paypal):mal(new Error("No se pudo cargar PayPal"));s.onerror=()=>{s.remove();mal(new Error("No se pudo cargar PayPal"))};document.head.appendChild(s)})}
 function cargarPayPal(){
   if(window.paypal)return Promise.resolve(window.paypal);
   if(ppCarga)return ppCarga;
-  ppCarga=new Promise((ok,mal)=>{const s=document.createElement("script");
-    s.src=`https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(PAYPAL_CLIENT)}&currency=USD&intent=capture&components=buttons`;
-    s.onload=()=>ok(window.paypal);s.onerror=()=>{ppCarga=null;mal(new Error("No se pudo cargar PayPal"))};document.head.appendChild(s)});
+  ppCarga=sdkPayPal("es_XC").catch(()=>sdkPayPal("")).catch(e=>{ppCarga=null;throw e});   // botones en español; si falla, en el idioma por defecto
   return ppCarga;
 }
 function pagos(cont){
@@ -239,7 +241,7 @@ function pagos(cont){
         purchase_units:[{reference_id:plan,custom_id:`${uid}|${plan}`,description:`IA Gold Signals · plan ${PLANES[plan].txt.toLowerCase()} · ${nombre}`,
           amount:{currency_code:"USD",value:PLANES[plan].usd}}],
         application_context:{brand_name:"Gold Trading Academy",shipping_preference:"NO_SHIPPING",user_action:"PAY_NOW"}}),
-      onApprove:(d,actions)=>actions.order.capture().then(()=>{caja.innerHTML=`<div class="aviso" style="border-color:var(--up)"><b style="color:var(--up)">✓ Pago recibido.</b> Activando tu suscripción… (unos segundos)</div>`;esperarActivacion()}),
+      onApprove:(d,actions)=>actions.order.capture().then(()=>{caja.innerHTML=`<div class="ppok"><b>✓ Pago recibido.</b> Activando tu suscripción… (unos segundos)</div>`;esperarActivacion()}),
       onCancel:()=>toast("Pago cancelado"),
       onError:e=>{console.error(e);toast("PayPal no pudo procesar el pago. Intenta de nuevo o con otra tarjeta.")}
     }).render(caja);
@@ -248,7 +250,7 @@ function pagos(cont){
 function esperarActivacion(){
   const antes=perfil&&perfil.vence&&perfil.vence.toMillis?perfil.vence.toMillis():0;let listo=false;
   const off=onSnapshot(doc(db,"ia_usuarios",uid),s=>{const x=s.data()||{};const v=x.vence&&x.vence.toMillis?x.vence.toMillis():0;
-    if(!listo&&x.estado==="activo"&&v>antes&&v>Date.now()){listo=true;off();perfil=x;
+    if(!listo&&x.estado==="activo"&&v>antes&&v>Date.now()){listo=true;off();perfil=x;bannerPrueba();
       toast(`Suscripción activa hasta ${new Date(v).toLocaleDateString("es-CO")}. ¡Gracias!`);
       if(!$("app").classList.contains("hide")){if(tab==="cuenta")vCuenta()}else iniciar(auth.currentUser)}});
   setTimeout(()=>{if(!listo){off();toast("Tu pago está registrado. Si en unos minutos no se activa, escríbenos por WhatsApp con tu usuario.")}},120000);

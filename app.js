@@ -219,7 +219,7 @@ function cargarPayPal(){
   if(window.paypal)return Promise.resolve(window.paypal);
   if(ppCarga)return ppCarga;
   ppCarga=new Promise((ok,mal)=>{const s=document.createElement("script");
-    s.src=`https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(PAYPAL_CLIENT)}&currency=USD&intent=capture&components=buttons&enable-funding=card&disable-funding=paylater,venmo&locale=es_XC`;
+    s.src=`https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(PAYPAL_CLIENT)}&currency=USD&intent=capture&components=buttons`;
     s.onload=()=>ok(window.paypal);s.onerror=()=>{ppCarga=null;mal(new Error("No se pudo cargar PayPal"))};document.head.appendChild(s)});
   return ppCarga;
 }

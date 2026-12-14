@@ -19,9 +19,9 @@ const ADMIN_UID = "RzmhYB8ndpbslZ982ufSluTlxNG3";
 const WHATSAPP = "573003840905";
 const PRECIO = "29 USD al mes o 249 USD al año";
 // ---- pagos con PayPal (la activación la hace el servidor de pagos al recibir el aviso de PayPal) ----
-const PAYPAL_CLIENT = "ARsrrbi0w_AVJ8wOcGGUsrVa13dIHignneZsn-pDTd5oGB-XZVckMKumbQKbYGNThAL0jvU8nVMzxCNO";   // sandbox (pruebas)
+const PAYPAL_CLIENT = "BAAmk6dSuJboyaeUmhSWrmyzdcIc8stgWh0SPDtMy4e62XypHPkdMhHQ0RycxNYbtCRJjgtY6LJ4gaWuVM";   // LIVE (dinero real)
 const PLANES = {mensual:{usd:"29.00",txt:"Mensual",det:"29 USD · 30 días"},anual:{usd:"249.00",txt:"Anual",det:"249 USD · 12 meses (20,75 USD/mes)"}};
-const PAYPAL_ACTIVO = false;   // false = botones ocultos para los clientes (modo prueba); se ven solo con ?prueba_pago=1
+const PAYPAL_ACTIVO = true;    // false = botones ocultos para los clientes (modo prueba); se ven solo con ?prueba_pago=1
 const PP_VISIBLE = PAYPAL_ACTIVO || new URLSearchParams(location.search).get("prueba_pago")==="1";
 let PLAN_URL = (new URLSearchParams(location.search).get("plan")||"").toLowerCase();
 if(!PLANES[PLAN_URL])PLAN_URL="";

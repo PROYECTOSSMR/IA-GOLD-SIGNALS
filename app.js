@@ -17,10 +17,11 @@ const FB = {
 };
 const ADMIN_UID = "RzmhYB8ndpbslZ982ufSluTlxNG3";
 const WHATSAPP = "573003840905";
-const PRECIO = "29 USD al mes o 249 USD al año";
+const PRECIO = "29 USD al mes · 249 USD al año · 999 USD de por vida";
+const esVida = d => !!d && d.getFullYear() >= 2090;   // acceso de por vida = vence en 2099
 // ---- pagos con PayPal (la activación la hace el servidor de pagos al recibir el aviso de PayPal) ----
 const PAYPAL_CLIENT = "BAAmk6dSuJboyaeUmhSWrmyzdcIc8stgWh0SPDtMy4e62XypHPkdMhHQ0RycxNYbtCRJjgtY6LJ4gaWuVM";   // LIVE (dinero real)
-const PLANES = {mensual:{usd:"29.00",txt:"Mensual",det:"29 USD · 30 días"},anual:{usd:"249.00",txt:"Anual",det:"249 USD · 12 meses (20,75 USD/mes)"}};
+const PLANES = {mensual:{usd:"29.00",txt:"Mensual",det:"29 USD · 30 días"},anual:{usd:"249.00",txt:"Anual",det:"249 USD · 12 meses (20,75 USD/mes)"},vida:{usd:"999.00",txt:"De por vida",det:"999 USD · pago único, acceso para siempre"}};
 const PAYPAL_ACTIVO = true;    // false = botones ocultos para los clientes (modo prueba); se ven solo con ?prueba_pago=1
 const PP_VISIBLE = PAYPAL_ACTIVO || new URLSearchParams(location.search).get("prueba_pago")==="1";
 let PLAN_URL = (new URLSearchParams(location.search).get("plan")||"").toLowerCase();
@@ -118,7 +119,7 @@ $("tSalir").onclick=()=>signOut(auth).then(()=>location.reload());
 // ====== app ======
 function bannerPrueba(){const bp=$("bPrueba");
   if(!esAdmin&&perfil&&perfil.prueba&&perfil.vence){const d=Math.max(0,Math.ceil((perfil.vence.toDate()-new Date())/864e5));
-    bp.innerHTML=`<span><b style="color:var(--gold)">Prueba gratis</b> · te ${d===1?"queda 1 día":"quedan "+d+" días"}</span><button class="btn sm" id="bpPagar">Suscribirme · ${PRECIO}</button>`;
+    bp.innerHTML=`<span><b style="color:var(--gold)">Prueba gratis</b> · te ${d===1?"queda 1 día":"quedan "+d+" días"}</span><button class="btn sm" id="bpPagar">Ver planes y suscribirme</button>`;
     $("bpPagar").onclick=()=>mostrar("cuenta");
     bp.classList.remove("hide")}else bp.classList.add("hide")}
 let unsub=[];
@@ -229,7 +230,7 @@ function pagos(cont){
   if(!cont||esAdmin)return;
   if(!PP_VISIBLE){cont.innerHTML=`<a class="btn" style="text-decoration:none;display:block;text-align:center" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero pagar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}">Pagar por WhatsApp</a>`;return}
   let plan=PLAN_URL||"anual";
-  cont.innerHTML=`<div class="planes">${Object.entries(PLANES).map(([k,v])=>`<button class="plan${k===plan?" sel":""}" data-plan="${k}"><b>${v.txt}</b><span>${v.det}</span>${k==="anual"?'<i>Ahorra 99 USD</i>':""}</button>`).join("")}</div>
+  cont.innerHTML=`<div class="planes">${Object.entries(PLANES).map(([k,v])=>`<button class="plan${k===plan?" sel":""}${k==="vida"?" vida":""}" data-plan="${k}"><b>${v.txt}</b><span>${v.det}</span>${k==="anual"?'<i>Ahorra 99 USD</i>':k==="vida"?'<i>Pago único</i>':""}</button>`).join("")}</div>
     <div class="ppbox"><div class="mut" style="font-size:13px">Cargando PayPal…</div></div>
     <div class="mut" style="font-size:12px;margin-top:6px">¿Prefieres pagar de otra forma? <a style="color:var(--gold)" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero pagar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></div>`;
   cont.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.getAttribute("data-plan");cont.querySelectorAll("[data-plan]").forEach(x=>x.classList.toggle("sel",x===b))});
@@ -251,7 +252,7 @@ function esperarActivacion(){
   const antes=perfil&&perfil.vence&&perfil.vence.toMillis?perfil.vence.toMillis():0;let listo=false;
   const off=onSnapshot(doc(db,"ia_usuarios",uid),s=>{const x=s.data()||{};const v=x.vence&&x.vence.toMillis?x.vence.toMillis():0;
     if(!listo&&x.estado==="activo"&&v>antes&&v>Date.now()){listo=true;off();perfil=x;bannerPrueba();
-      toast(`Suscripción activa hasta ${new Date(v).toLocaleDateString("es-CO")}. ¡Gracias!`);
+      toast(esVida(new Date(v))?"¡Acceso de por vida activado! Gracias.":`Suscripción activa hasta ${new Date(v).toLocaleDateString("es-CO")}. ¡Gracias!`);
       if(!$("app").classList.contains("hide")){if(tab==="cuenta")vCuenta()}else iniciar(auth.currentUser)}});
   setTimeout(()=>{if(!listo){off();toast("Tu pago está registrado. Si en unos minutos no se activa, escríbenos por WhatsApp con tu usuario.")}},120000);
 }
@@ -495,22 +496,22 @@ function vGuia(){
 }
 function vCuenta(){
   if(esAdmin){$("v-cuenta").innerHTML='<div class="card">Eres el administrador: tienes acceso permanente.</div>';return}
-  const v=perfil&&perfil.vence&&perfil.vence.toDate?perfil.vence.toDate():null,dias=v?Math.ceil((v-new Date())/864e5):0;
+  const v=perfil&&perfil.vence&&perfil.vence.toDate?perfil.vence.toDate():null,dias=v?Math.ceil((v-new Date())/864e5):0,vida=esVida(v)&&!(perfil&&perfil.prueba);
   $("v-cuenta").innerHTML=`<div class="card" style="display:grid;gap:10px;max-width:520px"><div class="cab">Mi suscripción</div>
   <div class="fila"><span class="mut">Usuario</span><b>${esc(nombre)}</b></div>
-  <div class="fila"><span class="mut">Estado</span><b style="color:var(--up)">${perfil&&perfil.prueba?"Prueba gratis":"Activa"}</b></div>
+  <div class="fila"><span class="mut">Estado</span><b style="color:var(--up)">${perfil&&perfil.prueba?"Prueba gratis":vida?"Activa · de por vida":"Activa"}</b></div>
   <div class="fila"><span class="mut">Precio</span><b>${PRECIO}</b></div>
-  <div class="fila"><span class="mut">Vence</span><b>${v?v.toLocaleDateString("es-CO"):"—"} (${dias} días)</b></div>
-  <div class="sep"></div><div class="cab">${perfil&&perfil.prueba?"Suscribirme":"Renovar o pasar al plan anual"}</div>
-  <div class="mut" style="font-size:13px">Los días se suman a los que ya tienes. ${PP_VISIBLE?"Pago seguro con PayPal o tarjeta; se activa solo en segundos.":"Escríbenos por WhatsApp y te activamos en breve."}</div>
-  <div id="cPago"></div>
+  <div class="fila"><span class="mut">Vence</span><b>${vida?"Nunca ♾":(v?v.toLocaleDateString("es-CO"):"—")+` (${dias} días)`}</b></div>
+  ${vida?'<div class="aviso" style="border-color:var(--gold);margin-top:0"><b style="color:var(--gold)">Tienes acceso de por vida.</b> No tienes que renovar nunca. ¡Gracias por tu confianza!</div>':`<div class="sep"></div><div class="cab">${perfil&&perfil.prueba?"Suscribirme":"Renovar o cambiar de plan"}</div>
+  <div class="mut" style="font-size:13px">Los días se suman a los que ya tienes. ${PP_VISIBLE?"Pago seguro con PayPal o tarjeta; se activa solo en segundos.":"Escríbenos por WhatsApp y te activamos en breve."} El plan de por vida no vence nunca.</div>
+  <div id="cPago"></div>`}
 ${perfil&&perfil.ultimo_pago?`<div class="mut" style="font-size:12.5px">Último pago: ${esc(perfil.ultimo_pago.plan)} · ${Number(perfil.ultimo_pago.monto||0)} USD · ${perfil.ultimo_pago.fecha&&perfil.ultimo_pago.fecha.toDate?perfil.ultimo_pago.fecha.toDate().toLocaleDateString("es-CO"):""}</div>`:""}
   <div class="sep"></div><div class="cab">Indicador en TradingView</div>
   <div class="mut" style="font-size:13px">Escribe tu usuario de TradingView (el que aparece en tu perfil). Te daremos acceso al indicador «IA GOLD SIGNALS» y lo encontrarás en Indicadores → Solo por invitación.</div>
   <div style="display:flex;gap:8px"><input id="cTV" maxlength="40" placeholder="Tu usuario de TradingView" value="${esc(perfil&&perfil.tv||"")}" autocapitalize="none" spellcheck="false"><button class="btn sm" id="cTVg" style="white-space:nowrap">Guardar</button></div>
   <div class="mut" style="font-size:12.5px" id="cTVe">${perfil&&perfil.tv?(perfil.tv_dado===perfil.tv?'<span style="color:var(--up)">✓ Acceso activo en TradingView</span>':'Acceso en trámite: lo activamos en breve.'):""}</div>
   </div>`;
-  pagos($("cPago"));
+  if(!vida)pagos($("cPago"));
   $("cTVg").onclick=async()=>{const t=$("cTV").value.trim().replace(/^@/,"");
     if(!tvOk(t)){toast("Usuario de TradingView no válido");return}
     try{await updateDoc(doc(db,"ia_usuarios",uid),{tv:t});perfil.tv=t;toast("Usuario de TradingView guardado");vCuenta()}catch(e){toast(msgErr(e))}};
@@ -555,7 +556,7 @@ async function vAdmin(){
     <div class="tw"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Vence</th><th>TradingView</th><th>Registro</th><th>Recomendado por</th><th></th></tr></thead><tbody>${
       subs.map(x=>{const e=est(x),d=x.vence?Math.ceil((x.vence-ahora)/864e5):null;
         return `<tr><td><b>${esc(x.nombre)}</b></td><td><span class="pill" style="background:#1e222d;color:${col[e]}">${e}</span></td>
-        <td>${x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}${x.pago?`<div class="mut" style="font-size:11.5px">💳 ${esc(x.pago.medio||"")} · ${esc(x.pago.plan||"")} · ${x.pago.fecha&&x.pago.fecha.toDate?x.pago.fecha.toDate().toLocaleDateString("es-CO"):""}</div>`:""}</td><td>${tvCelda(x,e)}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
+        <td>${esVida(x.vence)&&!x.prueba?'<b style="color:var(--gold)">De por vida ♾</b>':x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}${x.pago?`<div class="mut" style="font-size:11.5px">💳 ${esc(x.pago.medio||"")} · ${esc(x.pago.plan||"")} · ${x.pago.fecha&&x.pago.fecha.toDate?x.pago.fecha.toDate().toLocaleDateString("es-CO"):""}</div>`:""}</td><td>${tvCelda(x,e)}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
         <td><button class="btn sm" data-u="${x.id}" data-d="30">+30 días</button> <button class="btn sm" data-u="${x.id}" data-d="365">+1 año</button> <button class="btn sec sm" data-u="${x.id}" data-d="7">+7</button> ${e!=="bloqueado"?`<button class="btn dng sm" data-u="${x.id}" data-b="1">Bloquear</button>`:""}</td></tr>`}).join("")
     }</tbody></table></div>
     ${topRef.length?`<div class="sep"></div><div class="cab" style="margin-bottom:6px">🎁 Recomendaciones</div><div class="tw"><table><thead><tr><th>Usuario que recomendó</th><th>Registrados</th><th>Ya pagan</th><th>Días ganados</th></tr></thead><tbody>${topRef.map(([k,v])=>{const q=subs.find(s=>String(s.nombre).toLowerCase()===k.toLowerCase());return `<tr><td><b>${esc(k)}</b></td><td>${v.n}</td><td style="color:var(--up);font-weight:700">${v.p}</td><td>${q&&q.premios?"+"+q.premios:"—"}</td></tr>`}).join("")}</tbody></table></div>`:""}

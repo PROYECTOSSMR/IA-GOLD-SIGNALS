@@ -17,8 +17,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IA Gold Signals">
 <style>
-:root{--bg:#05070d;--card:rgba(255,255,255,.06);--card2:rgba(255,255,255,.085);--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.17);--tx:#eef2f8;--mut:#8fa0b8;--gold:#f0c15a;--gold2:#ffd978;--blue:#6aa6ff;
-  --up:#3ee6a8;--dn:#ff6b7a;--l0:#4da6ff;--l1:#26d0e0;--l2:#f0c15a;--l3:#ff9a4a;--l4:#ff6b7a;--r:20px;--sans:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--num:'Space Grotesk','Manrope',system-ui,sans-serif}
+:root{--bg:#05070d;--card:rgba(255,255,255,.06);--card2:rgba(255,255,255,.085);--line:rgba(255,255,255,.18);--line2:rgba(255,255,255,.3);--tx:#fbfcfe;--mut:#b9c6d9;--gold:#ffc94a;--gold2:#ffe08a;--blue:#82b8ff;
+  --up:#45f5b5;--dn:#ff7d8a;--l0:#62b4ff;--l1:#36e2f2;--l2:#ffc94a;--l3:#ffa45c;--l4:#ff7d8a;--r:20px;--sans:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--num:'Space Grotesk','Manrope',system-ui,sans-serif}
 *{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--tx);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;background:
@@ -43,7 +43,7 @@ h2{font-size:19px;font-weight:800;letter-spacing:-.01em}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 input{width:100%;background:rgba(5,8,16,.55);border:1px solid var(--line);border-radius:13px;padding:12px 13px;outline:none;transition:border-color .15s,box-shadow .15s}
 input:focus{border-color:rgba(240,193,90,.7);box-shadow:0 0 0 4px rgba(240,193,90,.13)}
-input::placeholder{color:#5d6c84}
+input::placeholder{color:#8090a8}
 label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px;letter-spacing:.02em}
 .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:20px;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 24px 60px -28px rgba(0,0,0,.85);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:#10172a}}
@@ -74,6 +74,7 @@ header .izq{display:flex;align-items:center;gap:11px}
 .punto{width:11px;height:11px;border-radius:50%;box-shadow:0 0 14px 2px currentColor}
 .nivel{font:700 30px/1.1 var(--sans);letter-spacing:-.02em}
 .rango{font:700 30px/1.1 var(--num);white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tfs{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px}.tfs .mut{margin-left:auto;font-weight:700;letter-spacing:.04em}.tfb{font:inherit;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mut);cursor:pointer}.tfb.on{background:linear-gradient(180deg,#ffd978,#d9a233);color:#1c1204;border-color:transparent}
 .graf{height:320px;margin-top:6px;border-radius:16px;overflow:hidden;background:rgba(3,5,10,.45);border:1px solid var(--line)}
 .rec{height:6px;border-radius:4px;background:rgba(255,255,255,.09);overflow:hidden}.rec i{display:block;height:100%;width:0;border-radius:4px;transition:width .4s}
 .ley{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--mut);margin-top:8px}.ley i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}.ley i.caja{height:9px;background:rgba(240,193,90,.18);border:1px solid rgba(240,193,90,.4)}
@@ -106,7 +107,7 @@ th{color:var(--mut);font-weight:700;font-size:11.5px;text-transform:uppercase;le
 .pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:800}
 .nota{font-size:12.5px;color:var(--mut);margin-top:16px;text-align:center}
 .pasos{display:grid;gap:10px;padding-left:20px;margin:10px 0 0}
-code{background:rgba(3,5,10,.6);border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-size:13px;font-family:ui-monospace,'JetBrains Mono',Consolas,monospace;color:#d6deec}
+code{background:rgba(3,5,10,.6);border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-size:13px;font-family:ui-monospace,'JetBrains Mono',Consolas,monospace;color:#eef3fb}
 .jl{display:none}.jitem{display:grid;gap:6px;padding:13px 0;border-bottom:1px solid var(--line)}
 @media (max-width:640px){.jl{display:block}.jt{display:none}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(10,16,32,.88);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line2);padding:12px 20px;border-radius:14px;z-index:60;font-weight:700;box-shadow:0 18px 40px -12px rgba(0,0,0,.8)}
@@ -117,6 +118,25 @@ code{background:rgba(3,5,10,.6);border:1px solid var(--line);border-radius:8px;p
 @media (min-width:3400px){html{zoom:2}}
 @media (prefers-reduced-motion:no-preference){.logo{animation:brilla 1.6s .3s ease-out 1}@keyframes brilla{0%{filter:drop-shadow(0 4px 14px rgba(240,193,90,.2)) brightness(.8)}50%{filter:drop-shadow(0 0 26px rgba(255,220,130,.95)) brightness(1.35)}100%{filter:drop-shadow(0 4px 14px rgba(240,193,90,.45)) brightness(1)}}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== brillo extra ===== */
+body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(700px 480px at 12% -6%,rgba(255,201,74,.22),transparent 62%),
+  radial-gradient(640px 520px at 100% 30%,rgba(69,245,181,.10),transparent 60%),
+  radial-gradient(760px 620px at 40% 110%,rgba(98,140,255,.18),transparent 62%)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.115),rgba(255,255,255,.06));border-color:rgba(255,255,255,.2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.03),0 0 46px -18px rgba(255,201,74,.22),0 24px 60px -28px rgba(0,0,0,.85)}
+.nivel{text-shadow:0 0 22px currentColor,0 0 2px currentColor}
+.rango{text-shadow:0 0 18px rgba(255,255,255,.38)}
+.gauge i[style]{box-shadow:0 0 16px 1px currentColor,0 0 4px currentColor}
+.tit span{filter:drop-shadow(0 0 12px rgba(255,201,74,.55))}
+.logo{filter:drop-shadow(0 0 16px rgba(255,201,74,.75)) drop-shadow(0 4px 10px rgba(255,201,74,.4))}
+.tab.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 22px -4px rgba(255,201,74,.75)}
+.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 24px -6px rgba(255,201,74,.7)}
+.tfb.on{box-shadow:0 0 16px -3px rgba(255,201,74,.8)}
+.graf{border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 30px -14px rgba(98,140,255,.35)}
+.estado{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.1)}
+.estado i{box-shadow:0 0 10px 1px rgba(69,245,181,.55)}
 </style>
 </head>
 <body>

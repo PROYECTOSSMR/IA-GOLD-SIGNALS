@@ -132,7 +132,8 @@ function entrar(){
   Object.keys(G).forEach(k=>{try{G[k].ch.remove()}catch(e){}delete G[k]});
   for(const a of ["oro","nasdaq"]){
     $("c-"+a).innerHTML=`<div id="s-${a}"></div><div class="sep"></div>
-      <div class="fila"><div class="cab">Gráfico en vivo · velas de 5 min (hora NY)</div><span class="estado" id="gv-${a}"><i style="background:var(--mut)"></i>—</span></div>
+      <div class="fila"><div class="cab" id="gt-${a}">Gráfico en vivo · velas ${TFN()} (hora NY)</div><span class="estado" id="gv-${a}"><i style="background:var(--mut)"></i>—</span></div>
+      <div class="tfs"><button class="tfb${TF===5?" on":""}" data-tf="5">5 min</button><button class="tfb${TF===15?" on":""}" data-tf="15">15 min</button><button class="tfb${TF===60?" on":""}" data-tf="60">1 hora</button><span class="mut" id="gs-${a}"></span></div>
       <div id="gr-${a}" class="mut" style="font-size:12.5px;margin:6px 0 4px"></div><div class="rec" id="gb-${a}"><i></i></div>
       <div class="graf" id="g-${a}"></div>
       <div class="ley"><span><i style="background:var(--dn)"></i>Techo IA</span><span><i style="background:var(--up)"></i>Piso IA</span><span><i style="background:var(--gold)"></i>Rango medio</span><span><i class="caja"></i>Sesión 9:00–16:00</span></div>`;
@@ -149,6 +150,22 @@ function entrar(){
 // ====== gráfico en vivo (Lightweight Charts™ de TradingView) ======
 // La app de Windows del administrador sube cada minuto las velas M5 a senales_ia_velas/{oro|nasdaq}.
 const SEN={}, VEL={}, G={};
+let TF=15; try{const v=+localStorage.getItem("iags_tf");if([5,15,60].includes(v))TF=v}catch(e){}
+const TFN=()=>TF===60?"de 1 hora":`de ${TF} min`;
+// cambiar entre velas de 5 y 15 minutos (se recuerda en este navegador)
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".tfb");if(!b)return;
+  TF=+b.dataset.tf;try{localStorage.setItem("iags_tf",String(TF))}catch(e){}
+  document.querySelectorAll(".tfb").forEach(x=>x.classList.toggle("on",+x.dataset.tf===TF));
+  for(const a of ["oro","nasdaq"]){const t=$("gt-"+a);if(t)t.textContent=`Gráfico en vivo · velas ${TFN()} (hora NY)`;if(G[a])G[a].encuadre=false;dibujar(a)}});
+// agrupa las velas de 5 min en velas de `tf` minutos
+function agrupar(V,tf){
+  if(tf===5)return V.t.map((t,i)=>({t,o:V.o[i],h:V.h[i],l:V.l[i],c:V.c[i]}));
+  const P=tf*60,out=[];
+  V.t.forEach((t,i)=>{const b=t-(t%P),u=out[out.length-1];
+    if(u&&u.t===b){u.h=Math.max(u.h,V.h[i]);u.l=Math.min(u.l,V.l[i]);u.c=V.c[i]}
+    else out.push({t:b,o:V.o[i],h:V.h[i],l:V.l[i],c:V.c[i]})});
+  return out}
+const SIM_OK={oro:/XAU|GOLD/i,nasdaq:/NAS|USTEC|US100|NDX|TECH|NQ/i};
 let unsubV=[];
 function subVelas(on){
   unsubV.forEach(f=>f());unsubV=[];
@@ -164,8 +181,8 @@ function offNY(t){ // segundos que hay que sumar a un tiempo UTC para mostrar la
   return (Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)-d.getTime())/1000}
 function crearGraf(a){
   const el=$("g-"+a);if(!el)return null;
-  const ch=createChart(el,{autoSize:true,layout:{background:{color:"transparent"},textColor:css("--mut"),fontSize:11,attributionLogo:true},
-    grid:{vertLines:{color:"rgba(255,255,255,.04)"},horzLines:{color:"rgba(255,255,255,.04)"}},
+  const ch=createChart(el,{autoSize:true,layout:{background:{color:"transparent"},textColor:css("--mut"),fontSize:12,attributionLogo:true},
+    grid:{vertLines:{color:"rgba(255,255,255,.08)"},horzLines:{color:"rgba(255,255,255,.08)"}},
     rightPriceScale:{borderColor:css("--line"),scaleMargins:{top:.12,bottom:.08}},
     timeScale:{borderColor:css("--line"),timeVisible:true,secondsVisible:false,rightOffset:6},
     crosshair:{mode:0},handleScale:{axisPressedMouseMove:true},localization:{locale:"es-CO"}});
@@ -187,26 +204,29 @@ function dibujar(a){
   const box=$("g-"+a),hayV=!!(V&&V.t&&V.t.length);box.style.display=hayV?"":"none";bar.style.display=hayV?"":"none";box.nextElementSibling.style.display=hayV?"":"none";
   if(!hayV){inf.textContent="El gráfico se activa los días hábiles de 7:00 a 16:30 ET, cuando la app de IA GOLD SIGNALS envía las velas.";return}
   const g=G[a]||crearGraf(a);if(!g)return;
-  const off=offNY(V.t[V.t.length-1]),tt=t=>t+off;
-  g.vel.setData(V.t.map((t,i)=>({time:tt(t),open:V.o[i],high:V.h[i],low:V.l[i],close:V.c[i]})));
+  const off=offNY(V.t[V.t.length-1]),tt=t=>t+off, D=agrupar(V,TF);
+  const sim=$("gs-"+a);if(sim){const ok=!V.simbolo||SIM_OK[a].test(V.simbolo);
+    sim.innerHTML=ok?`${esc(V.simbolo||"")}`:`<b style="color:var(--dn)">⚠ llegan datos de ${esc(V.simbolo)}: revisa el símbolo en la app de escritorio</b>`}
+  g.vel.setData(D.map(d=>({time:tt(d.t),open:d.o,high:d.h,low:d.l,close:d.c})));
   const sHoy=S&&S.fecha===V.fecha&&S.t_inicio_utc, i0=sHoy?S.t_inicio_utc:null, i1=sHoy?S.t_cierre_utc:null;
   const ni=S?Math.max(0,NIV.indexOf(S.nivel)):2, col=css(["--l0","--l1","--l2","--l3","--l4"][ni]);
-  g.som.setData(V.t.map(t=>({time:tt(t),value:(sHoy&&t>=i0&&t<i1)?1:0,color:alfa(col,.16)})));
+  g.som.setData(D.map(d=>({time:tt(d.t),value:(sHoy&&d.t>=i0&&d.t<i1)?1:0,color:alfa(col,.22)})));
   g.lineas.forEach(l=>g.vel.removePriceLine(l));g.lineas=[];g.extra=[];
   const pl=(price,color,title,style=LineStyle.Dashed,w=2)=>(g.extra.push(price),g.lineas.push(g.vel.createPriceLine({price,color,lineWidth:w,lineStyle:style,axisLabelVisible:true,title})));
   let txt="",pct=0;
   if(sHoy){
     const R=Number(S.rango)||0, idx=V.t.map((t,i)=>t>=i0&&t<i1?i:-1).filter(i=>i>=0);
     const tS=i0-600-((i0-600)%300);
-    g.marcas.setMarkers(V.t.includes(tS)?[{time:tt(tS),position:"aboveBar",color:col,shape:"arrowDown",text:`IA ${S.hora_senal||"8:50"} · ${NIVB[ni]}`}]:[]);
+    const tM=tS-(tS%(TF*60));
+    g.marcas.setMarkers(D.some(d=>d.t===tM)?[{time:tt(tM),position:"aboveBar",color:col,shape:"arrowDown",text:`IA ${S.hora_senal||"8:50"} · ${NIVB[ni]}`}]:[]);
     if(idx.length){
       const hi=Math.max(...idx.map(i=>V.h[i])),lo=Math.min(...idx.map(i=>V.l[i])),o9=V.o[idx[0]],rec=hi-lo;pct=R?rec/R:0;
       pl(lo+R,css("--dn"),"Techo IA");pl(hi-R,css("--up"),"Piso IA");
-      pl(o9+R/2,css("--gold"),"",LineStyle.Dotted,1);pl(o9-R/2,css("--gold"),"",LineStyle.Dotted,1);
+      pl(o9+R/2,css("--gold"),"",LineStyle.Dotted,2);pl(o9-R/2,css("--gold"),"",LineStyle.Dotted,2);
       txt=`Recorrido ${n0(rec)} de ≈${n0(R)} ${ACT[a].u} · <b style="color:${pct>=1?css("--dn"):css("--tx")}">${Math.round(pct*100)}% del rango IA</b>`+(pct>=1?" · rango esperado completado":"");
     }else{
       const p0=Number(S.precio)||V.c[V.c.length-1];
-      pl(p0+R/2,css("--gold"),"½ rango",LineStyle.Dotted,1);pl(p0-R/2,css("--gold"),"½ rango",LineStyle.Dotted,1);
+      pl(p0+R/2,css("--gold"),"½ rango",LineStyle.Dotted,2);pl(p0-R/2,css("--gold"),"½ rango",LineStyle.Dotted,2);
       txt=`Señal lista · la sesión empieza a las ${esc(S.hora_inicio||"9:00")} ET · rango esperado ≈${n0(R)} ${ACT[a].u}`;
     }
   }else{g.marcas.setMarkers([]);txt="Esperando la señal de hoy (8:50 ET)."}

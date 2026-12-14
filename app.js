@@ -222,7 +222,7 @@ function sdkPayPal(loc){return new Promise((ok,mal)=>{const s=document.createEle
 function cargarPayPal(){
   if(window.paypal)return Promise.resolve(window.paypal);
   if(ppCarga)return ppCarga;
-  ppCarga=sdkPayPal("es_XC").catch(()=>sdkPayPal("")).catch(e=>{ppCarga=null;throw e});   // botones en español; si falla, en el idioma por defecto
+  ppCarga=sdkPayPal("es_XC").catch(()=>sdkPayPal("es_ES")).catch(()=>sdkPayPal("")).catch(e=>{ppCarga=null;throw e});   // botones en español; si falla, en el idioma por defecto
   return ppCarga;
 }
 function pagos(cont){

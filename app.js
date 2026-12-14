@@ -47,6 +47,7 @@ const tvOk = s => /^[A-Za-z0-9_.-]{2,40}$/.test(s);
 const hoyNY = () => new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date());
 const fmtF = f => { if (!f) return "—"; const [y,m,d] = f.split("-"); return `${d}/${m}/${y}`; };
 const n0 = v => Math.round(Number(v) || 0).toLocaleString("es-CO");
+const fFecha = f => /^\d{4}-\d{2}-\d{2}$/.test(f||"") ? f.slice(8,10)+"/"+f.slice(5,7)+"/"+f.slice(0,4) : (f||"");
 
 const REF=(()=>{try{const r=(new URLSearchParams(location.search).get("ref")||"").replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñÜü0-9._ -]/g,"");if(r){localStorage.setItem("iags_ref",r.slice(0,40));return r.slice(0,40)}return localStorage.getItem("iags_ref")||""}catch(e){return ""}})();
 let uid = null, esAdmin = false, nombre = "", perfil = null, subs = [], tab = "hoy", modo = "in", registrando = false;
@@ -313,7 +314,7 @@ function pintar(a,s){
 
 // ====== JOURNAL DE OPERACIONES (como el Gold Journal): el admin anota, los clientes solo leen ======
 // Firestore: senales_ia_journal/config y senales_ia_journal/{op}  ·  capturas en senales_ia_journal/{op}/capturas/{n}
-let jAct="oro",jOps=[],jSen={},jCfg={capital_oro:1000,capital_nasdaq:1000,contrato_oro:100,contrato_nasdaq:1};
+let jAct="oro",jOps=[],jSes=[],jVer=12,jSen={},jCfg={capital_oro:1000,capital_nasdaq:1000,contrato_oro:100,contrato_nasdaq:1};
 const fmtU=(n,d)=>n==null||isNaN(n)?"-":(n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});
 const clsU=n=>n>0?"var(--up)":n<0?"var(--dn)":"var(--tx)";
 const contrato=a=>+jCfg["contrato_"+a]||(a==="oro"?100:1), capIni=a=>+jCfg["capital_"+a]||0;
@@ -336,7 +337,7 @@ async function vHist(){
   const v=$("v-hist");v.innerHTML='<div class="card mut">Cargando journal…</div>';
   try{
     const [qo,qs]=await Promise.all([getDocs(collection(db,"senales_ia_journal")),getDocs(query(collection(db,"senales_ia_hist"),orderBy("fecha","desc"),limit(400)))]);
-    jOps=[];qo.forEach(d=>{if(d.id==="config")Object.assign(jCfg,d.data());else jOps.push({id:d.id,...d.data()})});
+    jOps=[];jSes=[];qo.forEach(d=>{if(d.id==="config")Object.assign(jCfg,d.data());else if(d.data().tipo==="sesion")jSes.push({id:d.id,...d.data()});else jOps.push({id:d.id,...d.data()})});
     jSen={};qs.forEach(d=>{jSen[d.id]=d.data()});
     pintarJournal();
   }catch(e){v.innerHTML=`<div class="card mut">${esc(msgErr(e))}</div>`}
@@ -362,6 +363,13 @@ function pintarJournal(){
   <div class="card" style="margin-bottom:14px"><div class="cab" style="margin-bottom:8px">Curva de capital</div>${curvaSVG(ops,ini)}</div>
   ${porNiv.length?`<div class="card" style="margin-bottom:14px"><div class="cab" style="margin-bottom:8px">Resultado según la señal IA del día</div><div class="tw"><table><thead><tr><th>Nivel de la IA</th><th>Operaciones</th><th>% acierto</th><th>Resultado</th></tr></thead><tbody>${
     porNiv.map(x=>`<tr><td style="color:${NIVC[x.i]};font-weight:700">${NIVB[x.i]}</td><td>${x.n}</td><td>${x.wr.toFixed(0)}%</td><td style="color:${clsU(x.tot)};font-weight:700">${fmtU(x.tot)}</td></tr>`).join("")}</tbody></table></div></div>`:""}
+  ${(()=>{const todas=jSes.filter(x=>x.activo===jAct).sort((a,b)=>b.fecha.localeCompare(a.fecha)),ss=todas.slice(0,jVer);if(!ss.length)return "";
+    return `<div class="card" style="margin-bottom:14px" id="jSesC"><div class="fila"><div class="cab">Cierre de sesión · capturas automáticas</div><span class="mut" style="font-size:12px">${todas.length} sesion${todas.length===1?"":"es"} · se suben solas a las 16:05 ET</span></div>
+    <div class="sesg">${ss.map(x=>{const ni=Math.max(0,NIV.indexOf(x.nivel)),pc=x.rango_prev&&x.rango_real?Math.round(x.rango_real/x.rango_prev*100):null;
+      return `<div class="sesi"><img data-ses="${esc(x.id)}" alt="Gráfico de la sesión ${esc(fFecha(x.fecha))}"><div class="fila" style="margin-top:6px"><b>${esc(fFecha(x.fecha))}</b>${x.nivel?`<span style="color:${NIVC[ni]};font-weight:700;font-size:12.5px">${NIVB[ni]}</span>`:""}</div>
+        ${x.rango_prev?`<div class="mut" style="font-size:12px">Previsto ≈${n0(x.rango_prev)} · real ${x.rango_real!=null?n0(x.rango_real)+" "+esc(x.unidad||"")+(pc!=null?` (${pc}%)`:""):"—"}</div>`:""}
+        ${esAdmin?`<button class="btn sec sm" data-bses="${esc(x.id)}" style="margin-top:6px;padding:4px 10px;font-size:12px">Borrar</button>`:""}</div>`}).join("")}</div>
+    ${todas.length>ss.length?`<div style="text-align:center;margin-top:12px"><button class="btn sec sm" id="jMas">Ver más sesiones (${todas.length-ss.length} restantes)</button></div>`:""}</div>`})()}
   <div class="card"><div class="cab" style="margin-bottom:8px">Operaciones</div>
     ${ops.length?`<div class="jl">${ops.slice().reverse().map(o=>{const c=celOp(o,u);return `<div class="jitem" data-v="${esc(o.id)}" style="cursor:pointer">
         <div class="fila"><b>${c.fecha}</b>${c.res}</div><div class="fila"><span>${c.tipo} · ${esc(o.lotes)} lotes</span><span>${c.pts}</span></div>
@@ -371,8 +379,16 @@ function pintarJournal(){
       ops.slice().reverse().map(o=>{const c=celOp(o,u);return `<tr data-v="${esc(o.id)}" style="cursor:pointer"><td>${c.fecha}</td><td>${c.tipo}</td><td>${esc(o.lotes)}</td><td>${o.ent??"-"}</td><td>${o.sl??"-"}</td><td>${o.tp??"-"}</td><td>${o.sal??"-"}</td><td>${c.pts}</td><td>${c.res}</td><td>${c.sen}</td><td class="mut" style="white-space:normal;min-width:120px">${esc(o.estr||"")}</td><td class="mut">${o.ncap?"📷 "+o.ncap:""}</td></tr>`}).join("")
     }</tbody></table></div>`:'<p class="mut">Todavía no hay operaciones en este journal.</p>'}
     <p class="nota" style="text-align:left">Toca una operación para ver el detalle y las capturas. Resultados pasados no garantizan resultados futuros.${esAdmin?" Solo tú puedes agregar, editar o borrar; tus clientes lo ven en modo lectura.":""}</p></div>`;
-  v.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{jAct=b.getAttribute("data-j");pintarJournal()});
+  v.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{jAct=b.getAttribute("data-j");jVer=12;pintarJournal()});
   v.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>verOp(jOps.find(o=>o.id===b.getAttribute("data-v"))));
+  // cada foto se descarga solo cuando aparece en pantalla (ahorra datos y lecturas con cientos de sesiones)
+  const cargaFoto=async im=>{if(im.dataset.ok)return;im.dataset.ok=1;try{const x=await getDoc(doc(db,"senales_ia_journal",im.dataset.ses,"capturas","0"));
+    if(x.exists()&&imgOk(x.data().imagen)){im.src=x.data().imagen;im.onclick=()=>verImg(im.src)}}catch(e){}};
+  const obs="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){obs.unobserve(e.target);cargaFoto(e.target)}}),{rootMargin:"300px"}):null;
+  v.querySelectorAll("img[data-ses]").forEach(im=>obs?obs.observe(im):cargaFoto(im));
+  const bm=v.querySelector("#jMas");if(bm)bm.onclick=()=>{const y=window.scrollY;jVer+=12;pintarJournal();window.scrollTo(0,y)};
+  v.querySelectorAll("[data-bses]").forEach(b=>b.onclick=async()=>{if(!confirm("¿Borrar esta captura de sesión?"))return;const id=b.dataset.bses;
+    try{await deleteDoc(doc(db,"senales_ia_journal",id,"capturas","0")).catch(()=>{});await deleteDoc(doc(db,"senales_ia_journal",id));toast("Captura borrada");vHist()}catch(e){toast(msgErr(e))}});
   if(esAdmin){$("jNuevo").onclick=()=>editarOp(null);$("jAj").onclick=ajustesJ}
 }
 function celOp(o,u){const sen=jSen[`${o.fecha}_${o.activo}`],i=sen?Math.max(0,NIV.indexOf(sen.nivel)):0,d=pts(o);
@@ -405,13 +421,19 @@ async function verOp(o){
     d.querySelector("#vB").onclick=async()=>{if(!confirm("¿Borrar esta operación del journal?"))return;
       try{for(let k=0;k<(o.ncap||0);k++)await deleteDoc(doc(db,"senales_ia_journal",o.id,"capturas",String(k))).catch(()=>{});
         await deleteDoc(doc(db,"senales_ia_journal",o.id));d.remove();toast("Operación borrada");vHist()}catch(e){toast(msgErr(e))}}}
-  if(o.ncap){const caps=await cargarCaps(o);const z=d.querySelector("#vCaps");
+  if(o.ncap||jSes.some(x=>x.fecha===o.fecha&&x.activo===o.activo)){const caps=await cargarCaps(o,true);const z=d.querySelector("#vCaps");
     z.innerHTML=caps.length?`<div class="cab" style="margin-bottom:6px">Capturas</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${caps.map((c,k)=>`<img src="${c}" data-k="${k}" style="width:100%;border-radius:8px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>`:"";
     z.querySelectorAll("img").forEach(im=>im.onclick=()=>{const g=document.createElement("div");g.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:90;display:flex;align-items:center;justify-content:center;cursor:zoom-out";
       g.innerHTML=`<img src="${im.src}" style="max-width:96vw;max-height:94vh;border-radius:8px">`;g.onclick=()=>g.remove();document.body.appendChild(g)})}
 }
 const imgOk=u=>typeof u==="string"&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(u)&&u.length<1100000;
-async function cargarCaps(o){const out=[];for(let k=0;k<(o.ncap||0);k++){try{const x=await getDoc(doc(db,"senales_ia_journal",o.id,"capturas",String(k)));if(x.exists()&&imgOk(x.data().imagen))out.push(x.data().imagen)}catch(e){}}return out}
+async function cargarCaps(o,conSesion){const out=[];for(let k=0;k<(o.ncap||0);k++){try{const x=await getDoc(doc(db,"senales_ia_journal",o.id,"capturas",String(k)));if(x.exists()&&imgOk(x.data().imagen))out.push(x.data().imagen)}catch(e){}}
+  // añade la captura automática de la sesión de ese día
+  const ss=conSesion&&jSes.find(x=>x.fecha===o.fecha&&x.activo===o.activo);
+  if(ss){try{const x=await getDoc(doc(db,"senales_ia_journal",ss.id,"capturas","0"));if(x.exists()&&imgOk(x.data().imagen))out.push(x.data().imagen)}catch(e){}}
+  return out}
+function verImg(src){const g=document.createElement("div");g.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:90;display:flex;align-items:center;justify-content:center;cursor:zoom-out";
+  g.innerHTML=`<img src="${src}" style="max-width:96vw;max-height:94vh;border-radius:8px">`;g.onclick=()=>g.remove();document.body.appendChild(g)}
 
 async function editarOp(o){
   const nuevo=!o,a=o?o.activo:jAct,A=ACT[a],ahora=new Date(),p2=n=>String(n).padStart(2,"0");

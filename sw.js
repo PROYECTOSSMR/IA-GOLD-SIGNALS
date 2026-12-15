@@ -1,7 +1,7 @@
 // Service worker · IA Gold Signals
 // Sube el número de VERSION cada vez que publiques una versión nueva de la app.
-var VERSION = 'iags-v26';
-var SHELL = ['./', './index.html', './app.js', './lightweight-charts.mjs', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var VERSION = 'iags-v27';
+var SHELL = ['./', './index.html', './app.js', './i18n.js', './i18n_dic.js', './lightweight-charts.mjs', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });

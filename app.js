@@ -213,13 +213,13 @@ function dibujar(a){
   const ni=S?Math.max(0,NIV.indexOf(S.nivel)):2, col=css(["--l0","--l1","--l2","--l3","--l4"][ni]);
   g.som.setData(D.map(d=>({time:tt(d.t),value:(sHoy&&d.t>=i0&&d.t<i1)?1:0,color:alfa(col,.22)})));
   g.lineas.forEach(l=>g.vel.removePriceLine(l));g.lineas=[];g.extra=[];
-  const pl=(price,color,title,style=LineStyle.Dashed,w=2)=>(g.extra.push(price),g.lineas.push(g.vel.createPriceLine({price,color,lineWidth:w,lineStyle:style,axisLabelVisible:true,title})));
+  const pl=(price,color,title,style=LineStyle.Dashed,w=2)=>(g.extra.push(price),g.lineas.push(g.vel.createPriceLine({price,color,lineWidth:w,lineStyle:style,axisLabelVisible:true,title:window.I18N?I18N.t(title):title})));
   let txt="",pct=0;
   if(sHoy){
     const R=Number(S.rango)||0, idx=V.t.map((t,i)=>t>=i0&&t<i1?i:-1).filter(i=>i>=0);
     const tS=i0-600-((i0-600)%300);
     const tM=tS-(tS%(TF*60));
-    g.marcas.setMarkers(D.some(d=>d.t===tM)?[{time:tt(tM),position:"aboveBar",color:col,shape:"arrowDown",text:`IA ${S.hora_senal||"8:50"} · ${NIVB[ni]}`}]:[]);
+    g.marcas.setMarkers(D.some(d=>d.t===tM)?[{time:tt(tM),position:"aboveBar",color:col,shape:"arrowDown",text:`IA ${S.hora_senal||"8:50"} · ${window.I18N?I18N.t(NIVB[ni]):NIVB[ni]}`}]:[]);
     if(idx.length){
       const hi=Math.max(...idx.map(i=>V.h[i])),lo=Math.min(...idx.map(i=>V.l[i])),o9=V.o[idx[0]],rec=hi-lo;pct=R?rec/R:0;
       pl(lo+R,css("--dn"),"Techo IA");pl(hi-R,css("--up"),"Piso IA");
@@ -244,7 +244,7 @@ function sdkPayPal(loc){return new Promise((ok,mal)=>{const s=document.createEle
 function cargarPayPal(){
   if(window.paypal)return Promise.resolve(window.paypal);
   if(ppCarga)return ppCarga;
-  ppCarga=sdkPayPal("es_XC").catch(()=>sdkPayPal("es_ES")).catch(()=>sdkPayPal("")).catch(e=>{ppCarga=null;throw e});   // botones en español; si falla, en el idioma por defecto
+  ppCarga=sdkPayPal(window.I18N&&I18N.lang==="en"?"en_US":"es_XC").catch(()=>sdkPayPal("es_ES")).catch(()=>sdkPayPal("")).catch(e=>{ppCarga=null;throw e});   // botones en español; si falla, en el idioma por defecto
   return ppCarga;
 }
 function pagos(cont){
@@ -562,7 +562,7 @@ ${perfil&&perfil.ultimo_pago?`<div class="mut" style="font-size:12.5px">Último 
 // ====== recomendar ======
 function vRec(){
   const base=location.origin+location.pathname,usu=esAdmin?"":nombre,link=usu?`${base}?ref=${encodeURIComponent(usu)}`:base;
-  const msg=`Te recomiendo IA Gold Signals de Gold Trading Academy: cada día a las 8:50 a. m. (hora de Nueva York) te dice cuánto se van a mover el oro y el Nasdaq en la sesión. Tienes 7 días de prueba gratis, sin tarjeta 👉 ${link}`;
+  const msg=(window.I18N?I18N.t:x=>x)(`Te recomiendo IA Gold Signals de Gold Trading Academy: cada día a las 8:50 a. m. (hora de Nueva York) te dice cuánto se van a mover el oro y el Nasdaq en la sesión. Tienes 7 días de prueba gratis, sin tarjeta 👉 ${link}`);
   $("v-rec").innerHTML=`<div class="card" style="max-width:620px;display:grid;gap:12px">
     <div class="cab">🎁 Recomienda IA Gold Signals</div>
     <p>Comparte tu enlace con amigos y compañeros de trading. Al registrarse con él reciben <b>7 días de prueba gratis</b>${usu?" y quedan registrados como recomendados por ti":""}.</p>

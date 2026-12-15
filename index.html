@@ -185,7 +185,7 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;back
 <div id="app" class="wrap hide">
   <header>
     <div class="izq"><svg class="logo"><use href="#logo"/></svg><div><div class="tit" style="font-size:20px">IA <span>Gold Signals</span></div><div class="mut" style="font-size:12.5px" id="hola"></div></div></div>
-    <div class="estado" id="vivo"><i style="background:var(--mut)"></i><span>Conectando…</span></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-left:auto"><div class="estado" id="vivo"><i style="background:var(--mut)"></i><span>Conectando…</span></div><span id="i18nSlot"></span></div>
   </header>
   <nav class="tabs" id="tabs">
     <button class="tab on" data-t="hoy">Señal de hoy</button>
@@ -210,6 +210,8 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;back
 </div>
 <div id="toast" class="hide"></div>
 
+<script src="i18n_dic.js"></script>
+<script src="i18n.js"></script>
 <script type="module" src="app.js"></script>
 
 </body>

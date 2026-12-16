@@ -138,6 +138,15 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;back
 .graf{border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 30px -14px rgba(98,140,255,.35)}
 .estado{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.1)}
 .estado i{box-shadow:0 0 10px 1px rgba(69,245,181,.55)}
+/* ===== idiomas de derecha a izquierda (árabe) ===== */
+.lrd,.rec{direction:ltr}
+html[dir=rtl] .graf,html[dir=rtl] .ppbox,html[dir=rtl] code{direction:ltr}
+html[dir=rtl] th,html[dir=rtl] td{text-align:right}
+html[dir=rtl] .pasos{padding-left:0;padding-right:20px}
+html[dir=rtl] .plan{text-align:right}
+html[dir=rtl] .plan i{right:auto;left:10px}
+html[dir=rtl] .tfs .mut{margin-left:0;margin-right:auto}
+html[dir=rtl] .ley i{margin-right:0;margin-left:5px}
 </style>
 </head>
 <body>
@@ -150,6 +159,7 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;back
 <!-- ============ ENTRAR / CREAR CUENTA ============ -->
 <div id="login" class="centro hide">
   <div class="card">
+    <div data-i18n-slot style="justify-self:end"></div>
     <div class="marca"><svg class="logo"><use href="#logo"/></svg><div class="tit">IA <span>Gold Signals</span></div></div>
     <p class="mut" style="text-align:center;font-size:13px">Volatilidad esperada del oro y el Nasdaq para la sesión de Nueva York, calculada cada día a las 8:50 ET.</p>
     <p style="text-align:center;font-size:13px;color:var(--gold);font-weight:700">7 días de prueba gratis · sin tarjeta</p>
@@ -171,6 +181,7 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;back
 <!-- ============ PENDIENTE / VENCIDA / BLOQUEADA ============ -->
 <div id="espera" class="centro hide">
   <div class="card" style="text-align:center">
+    <div data-i18n-slot style="justify-self:end"></div>
     <div class="marca"><svg class="logo"><use href="#logo"/></svg></div>
     <h2 id="esT">Suscripción pendiente</h2>
     <p class="mut" id="esM"></p>

@@ -46,7 +46,8 @@ const NIVC = ["var(--l0)","var(--l1)","var(--l2)","var(--l3)","var(--l4)"];
 const tvOk = s => /^[A-Za-z0-9_.-]{2,40}$/.test(s);
 const hoyNY = () => new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date());
 const fmtF = f => { if (!f) return "—"; const [y,m,d] = f.split("-"); return `${d}/${m}/${y}`; };
-const n0 = v => Math.round(Number(v) || 0).toLocaleString("es-CO");
+const LOC = (window.I18N && I18N.loc) || "es-CO";   // formato de fechas y números según el idioma elegido
+const n0 = v => Math.round(Number(v) || 0).toLocaleString(LOC);
 const fFecha = f => /^\d{4}-\d{2}-\d{2}$/.test(f||"") ? f.slice(8,10)+"/"+f.slice(5,7)+"/"+f.slice(0,4) : (f||"");
 
 const REF=(()=>{try{const r=(new URLSearchParams(location.search).get("ref")||"").replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñÜü0-9._ -]/g,"");if(r){localStorage.setItem("iags_ref",r.slice(0,40));return r.slice(0,40)}return localStorage.getItem("iags_ref")||""}catch(e){return ""}})();
@@ -106,7 +107,7 @@ function espera(est,vence){
   const T={pendiente:"Suscripción pendiente",vencida:perfil&&perfil.prueba?"Tu prueba gratis terminó":"Suscripción vencida",bloqueado:"Acceso bloqueado"}[est];
   const M={pendiente:`Hola ${nombre}. Tu cuenta está creada. Activa el Indicador IA (${PRECIO}) pagando aquí abajo con PayPal o tarjeta: se activa solo en segundos.`,
     vencida:perfil&&perfil.prueba?`Hola ${nombre}. Tu prueba gratis de ${DIAS_PRUEBA} días terminó. Suscríbete aquí abajo (${PRECIO}) para seguir recibiendo las señales.`
-      :`Hola ${nombre}. Tu suscripción venció el ${vence?vence.toLocaleDateString("es-CO"):"—"}. Renuévala aquí abajo (${PRECIO}) para seguir recibiendo las señales.`,
+      :`Hola ${nombre}. Tu suscripción venció el ${vence?vence.toLocaleDateString(LOC):"—"}. Renuévala aquí abajo (${PRECIO}) para seguir recibiendo las señales.`,
     bloqueado:"Tu acceso fue desactivado. Comunícate por WhatsApp."}[est];
   $("esT").textContent=T;$("esM").textContent=M;
   if(est!=='bloqueado')pagos($("esPago"));else $("esPago").innerHTML='';
@@ -186,7 +187,7 @@ function crearGraf(a){
     grid:{vertLines:{color:"rgba(255,255,255,.08)"},horzLines:{color:"rgba(255,255,255,.08)"}},
     rightPriceScale:{borderColor:css("--line"),scaleMargins:{top:.12,bottom:.08}},
     timeScale:{borderColor:css("--line"),timeVisible:true,secondsVisible:false,rightOffset:6},
-    crosshair:{mode:0},handleScale:{axisPressedMouseMove:true},localization:{locale:"es-CO"}});
+    crosshair:{mode:0},handleScale:{axisPressedMouseMove:true},localization:{locale:LOC}});
   const som=ch.addSeries(HistogramSeries,{priceScaleId:"som",lastValueVisible:false,priceLineVisible:false,base:0});
   ch.priceScale("som").applyOptions({scaleMargins:{top:0,bottom:0},visible:false});
   const vel=ch.addSeries(CandlestickSeries,{upColor:css("--up"),downColor:css("--dn"),borderVisible:false,wickUpColor:css("--up"),wickDownColor:css("--dn"),priceFormat:{type:"price",precision:ACT[a].dec,minMove:a==="oro"?.01:.1}});
@@ -200,7 +201,7 @@ function dibujar(a){
   const V=VEL[a],S=SEN[a],est=$("gv-"+a),inf=$("gr-"+a),bar=$("gb-"+a);
   if(!est)return;
   const hoy=hoyNY(), fresco=V&&V.fecha===hoy&&V.actualizado&&(Date.now()-V.actualizado.toDate().getTime())<10*60e3;
-  est.innerHTML=fresco?`<i style="background:var(--up)"></i>${esc(new Intl.DateTimeFormat("es-CO",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",hour12:false}).format(V.actualizado.toDate()))} ET`
+  est.innerHTML=fresco?`<i style="background:var(--up)"></i>${esc(new Intl.DateTimeFormat(LOC,{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",hour12:false}).format(V.actualizado.toDate()))} ET`
     :`<i style="background:var(--mut)"></i>${V&&V.fecha===hoy?"pausado":"sin datos"}`;
   const box=$("g-"+a),hayV=!!(V&&V.t&&V.t.length);box.style.display=hayV?"":"none";bar.style.display=hayV?"":"none";box.nextElementSibling.style.display=hayV?"":"none";
   if(!hayV){inf.textContent="El gráfico se activa los días hábiles de 7:00 a 16:30 ET, cuando la app de IA GOLD SIGNALS envía las velas.";return}
@@ -244,7 +245,7 @@ function sdkPayPal(loc){return new Promise((ok,mal)=>{const s=document.createEle
 function cargarPayPal(){
   if(window.paypal)return Promise.resolve(window.paypal);
   if(ppCarga)return ppCarga;
-  ppCarga=sdkPayPal(window.I18N&&I18N.lang==="en"?"en_US":"es_XC").catch(()=>sdkPayPal("es_ES")).catch(()=>sdkPayPal("")).catch(e=>{ppCarga=null;throw e});   // botones en español; si falla, en el idioma por defecto
+  ppCarga=sdkPayPal((window.I18N&&I18N.pp)||"es_XC").catch(()=>sdkPayPal(window.I18N&&I18N.lang==="es"?"es_ES":"en_US")).catch(()=>sdkPayPal("")).catch(e=>{ppCarga=null;throw e});   // botones en español; si falla, en el idioma por defecto
   return ppCarga;
 }
 function pagos(cont){
@@ -273,7 +274,7 @@ function esperarActivacion(){
   const antes=perfil&&perfil.vence&&perfil.vence.toMillis?perfil.vence.toMillis():0;let listo=false;
   const off=onSnapshot(doc(db,"ia_usuarios",uid),s=>{const x=s.data()||{};const v=x.vence&&x.vence.toMillis?x.vence.toMillis():0;
     if(!listo&&x.estado==="activo"&&v>antes&&v>Date.now()){listo=true;off();perfil=x;bannerPrueba();
-      toast(esVida(new Date(v))?"¡Acceso de por vida activado! Gracias.":`Suscripción activa hasta ${new Date(v).toLocaleDateString("es-CO")}. ¡Gracias!`);
+      toast(esVida(new Date(v))?"¡Acceso de por vida activado! Gracias.":`Suscripción activa hasta ${new Date(v).toLocaleDateString(LOC)}. ¡Gracias!`);
       if(!$("app").classList.contains("hide")){if(tab==="cuenta")vCuenta()}else iniciar(auth.currentUser)}});
   setTimeout(()=>{if(!listo){off();toast("Tu pago está registrado. Si en unos minutos no se activa, escríbenos por WhatsApp con tu usuario.")}},120000);
 }
@@ -308,7 +309,7 @@ function pintar(a,s){
   <div class="fila"><div class="cab">Sesgo · experimental</div><div class="mut" style="font-size:12px">acierto histórico ≈ ${A.acierto}</div></div>
   <div class="fila" style="margin-top:4px"><b style="color:${pc};font-size:17px">${p>=.5?Math.round(p*100)+"% alcista":Math.round((1-p)*100)+"% bajista"}</b><span class="mut">${esc(s.sesgo||"")}</span></div>
   <div class="barra"><div class="v" style="${p>=.5?`left:${(1-p)*100}%;width:${(p-.5)*100}%;background:var(--up)`:`left:50%;width:${(.5-p)*100}%;background:var(--dn)`}"></div><div class="m"></div><div class="p" style="left:${(1-p)*100}%"></div></div>
-  <div class="fila mut" style="font-size:11px;margin-top:2px"><span>◀ Alcista</span><span>Bajista ▶</span></div>
+  <div class="fila mut lrd" style="font-size:11px;margin-top:2px"><span>◀ Alcista</span><span>Bajista ▶</span></div>
   <div class="mut" style="font-size:12px;margin-top:10px">Calculada ${esc((s.calculado||"").slice(11))} ET · volatilidad con machine learning + red neuronal LSTM</div>`;
 }
 
@@ -394,7 +395,7 @@ function pintarJournal(){
 function celOp(o,u){const sen=jSen[`${o.fecha}_${o.activo}`],i=sen?Math.max(0,NIV.indexOf(sen.nivel)):0,d=pts(o);
   return {fecha:fmtF(o.fecha)+(o.hora?` <span class="mut">${esc(o.hora)}</span>`:""),
     tipo:o.dir==="BUY"?'<b style="color:var(--up)">COMPRA</b>':'<b style="color:var(--dn)">VENTA</b>',
-    pts:d==null?"-":`<span style="color:${clsU(d)}">${d>0?"+":""}${(Math.round(d*10)/10).toLocaleString("es-CO")}${u==="pips"?"":""} ${u}</span>`,
+    pts:d==null?"-":`<span style="color:${clsU(d)}">${d>0?"+":""}${(Math.round(d*10)/10).toLocaleString(LOC)}${u==="pips"?"":""} ${u}</span>`,
     res:`<b style="color:${clsU(+o.pl)}">${fmtU(+o.pl)}</b>`,
     sen:sen?`<span style="color:${NIVC[i]};font-weight:700">${NIVB[i]}</span> <span class="mut">≈ ${n0(sen.rango)} ${ACT[o.activo].u}</span>`:'<span class="mut">—</span>'}}
 
@@ -543,11 +544,11 @@ function vCuenta(){
   <div class="fila"><span class="mut">Usuario</span><b>${esc(nombre)}</b></div>
   <div class="fila"><span class="mut">Estado</span><b style="color:var(--up)">${perfil&&perfil.prueba?"Prueba gratis":vida?"Activa · de por vida":"Activa"}</b></div>
   <div class="fila"><span class="mut">Precio</span><b>${PRECIO}</b></div>
-  <div class="fila"><span class="mut">Vence</span><b>${vida?"Nunca ♾":(v?v.toLocaleDateString("es-CO"):"—")+` (${dias} días)`}</b></div>
+  <div class="fila"><span class="mut">Vence</span><b>${vida?"Nunca ♾":(v?v.toLocaleDateString(LOC):"—")+` (${dias} días)`}</b></div>
   ${vida?'<div class="aviso" style="border-color:var(--gold);margin-top:0"><b style="color:var(--gold)">Tienes acceso de por vida.</b> No tienes que renovar nunca. ¡Gracias por tu confianza!</div>':`<div class="sep"></div><div class="cab">${perfil&&perfil.prueba?"Suscribirme":"Renovar o cambiar de plan"}</div>
   <div class="mut" style="font-size:13px">Los días se suman a los que ya tienes. ${PP_VISIBLE?"Pago seguro con PayPal o tarjeta; se activa solo en segundos.":"Escríbenos por WhatsApp y te activamos en breve."} El plan de por vida no vence nunca.</div>
   <div id="cPago"></div>`}
-${perfil&&perfil.ultimo_pago?`<div class="mut" style="font-size:12.5px">Último pago: ${esc(perfil.ultimo_pago.plan)} · ${Number(perfil.ultimo_pago.monto||0)} USD · ${perfil.ultimo_pago.fecha&&perfil.ultimo_pago.fecha.toDate?perfil.ultimo_pago.fecha.toDate().toLocaleDateString("es-CO"):""}</div>`:""}
+${perfil&&perfil.ultimo_pago?`<div class="mut" style="font-size:12.5px">Último pago: ${esc(perfil.ultimo_pago.plan)} · ${Number(perfil.ultimo_pago.monto||0)} USD · ${perfil.ultimo_pago.fecha&&perfil.ultimo_pago.fecha.toDate?perfil.ultimo_pago.fecha.toDate().toLocaleDateString(LOC):""}</div>`:""}
   <div class="sep"></div><div class="cab">Indicador en TradingView</div>
   <div class="mut" style="font-size:13px">Escribe tu usuario de TradingView (el que aparece en tu perfil). Te daremos acceso al indicador «IA GOLD SIGNALS» y lo encontrarás en Indicadores → Solo por invitación.</div>
   <div style="display:flex;gap:8px"><input id="cTV" maxlength="40" placeholder="Tu usuario de TradingView" value="${esc(perfil&&perfil.tv||"")}" autocapitalize="none" spellcheck="false"><button class="btn sm" id="cTVg" style="white-space:nowrap">Guardar</button></div>
@@ -598,7 +599,7 @@ async function vAdmin(){
     <div class="tw"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Vence</th><th>TradingView</th><th>Registro</th><th>Recomendado por</th><th></th></tr></thead><tbody>${
       subs.map(x=>{const e=est(x),d=x.vence?Math.ceil((x.vence-ahora)/864e5):null;
         return `<tr><td><b>${esc(x.nombre)}</b></td><td><span class="pill" style="background:#1e222d;color:${col[e]}">${e}</span></td>
-        <td>${esVida(x.vence)&&!x.prueba?'<b style="color:var(--gold)">De por vida ♾</b>':x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}${x.pago?`<div class="mut" style="font-size:11.5px">💳 ${esc(x.pago.medio||"")} · ${esc(x.pago.plan||"")} · ${x.pago.fecha&&x.pago.fecha.toDate?x.pago.fecha.toDate().toLocaleDateString("es-CO"):""}</div>`:""}</td><td>${tvCelda(x,e)}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
+        <td>${esVida(x.vence)&&!x.prueba?'<b style="color:var(--gold)">De por vida ♾</b>':x.vence?x.vence.toLocaleDateString(LOC)+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}${x.pago?`<div class="mut" style="font-size:11.5px">💳 ${esc(x.pago.medio||"")} · ${esc(x.pago.plan||"")} · ${x.pago.fecha&&x.pago.fecha.toDate?x.pago.fecha.toDate().toLocaleDateString(LOC):""}</div>`:""}</td><td>${tvCelda(x,e)}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString(LOC):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
         <td><button class="btn sm" data-u="${x.id}" data-d="30">+30 días</button> <button class="btn sm" data-u="${x.id}" data-d="365">+1 año</button> <button class="btn sec sm" data-u="${x.id}" data-d="7">+7</button> ${e!=="bloqueado"?`<button class="btn dng sm" data-u="${x.id}" data-b="1">Bloquear</button>`:""}</td></tr>`}).join("")
     }</tbody></table></div>
     ${topRef.length?`<div class="sep"></div><div class="cab" style="margin-bottom:6px">🎁 Recomendaciones</div><div class="tw"><table><thead><tr><th>Usuario que recomendó</th><th>Registrados</th><th>Ya pagan</th><th>Días ganados</th></tr></thead><tbody>${topRef.map(([k,v])=>{const q=subs.find(s=>String(s.nombre).toLowerCase()===k.toLowerCase());return `<tr><td><b>${esc(k)}</b></td><td>${v.n}</td><td style="color:var(--up);font-weight:700">${v.p}</td><td>${q&&q.premios?"+"+q.premios:"—"}</td></tr>`}).join("")}</tbody></table></div>`:""}
@@ -629,7 +630,7 @@ async function accion(b){
     else{const dias=+b.getAttribute("data-d"),base=x.vence&&x.vence>new Date()&&x.estado==="activo"?x.vence:new Date();
       const nv=new Date(base.getTime()+dias*864e5);
       await updateDoc(doc(db,"ia_usuarios",id),{estado:"activo",prueba:dias===7&&x.prueba,vence:Timestamp.fromDate(nv),actualizado:serverTimestamp()});
-      let msg=`${x.nombre}: activo hasta ${nv.toLocaleDateString("es-CO")}`;
+      let msg=`${x.nombre}: activo hasta ${nv.toLocaleDateString(LOC)}`;
       // premio por recomendar: la primera vez que el recomendado paga (+7 días mensual, +30 días anual)
       if(dias>=30&&x.ref&&!x.ref_premiado){
         const pr=dias>=365?PREMIO_ANUAL:PREMIO_MES,q=subs.find(s=>String(s.nombre).toLowerCase()===String(x.ref).toLowerCase());

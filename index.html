@@ -7,7 +7,7 @@
 <title>IA Gold Signals · Gold Trading Academy</title>
 <meta name="description" content="Volatilidad esperada del oro y el Nasdaq para la sesión de Nueva York, calculada con inteligencia artificial.">
 <meta name="theme-color" content="#05070d">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.paypal.com https://*.paypalobjects.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://*.paypal.com https://*.braintreegateway.com; frame-src https://journal-trading-61c9d.firebaseapp.com https://*.paypal.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com https://translate.googleapis.com; img-src 'self' data: blob: https://www.gstatic.com https://www.google.com https://translate.google.com https://translate.googleapis.com https://*.paypal.com https://*.paypalobjects.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://translate.google.com https://www.gstatic.com https://*.paypal.com https://*.braintreegateway.com; frame-src https://journal-trading-61c9d.firebaseapp.com https://translate.google.com https://*.paypal.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -120,33 +120,31 @@ code{background:rgba(3,5,10,.6);border:1px solid var(--line);border-radius:8px;p
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .sesg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:10px}.sesi img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);cursor:zoom-in;display:block}
-/* ===== brillo extra ===== */
-body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
-  radial-gradient(700px 480px at 12% -6%,rgba(255,201,74,.22),transparent 62%),
-  radial-gradient(640px 520px at 100% 30%,rgba(69,245,181,.10),transparent 60%),
-  radial-gradient(760px 620px at 40% 110%,rgba(98,140,255,.18),transparent 62%)}
-.card{background:linear-gradient(180deg,rgba(255,255,255,.115),rgba(255,255,255,.06));border-color:rgba(255,255,255,.2);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.03),0 0 46px -18px rgba(255,201,74,.22),0 24px 60px -28px rgba(0,0,0,.85)}
-.nivel{text-shadow:0 0 22px currentColor,0 0 2px currentColor}
-.rango{text-shadow:0 0 18px rgba(255,255,255,.38)}
-.gauge i[style]{box-shadow:0 0 16px 1px currentColor,0 0 4px currentColor}
-.tit span{filter:drop-shadow(0 0 12px rgba(255,201,74,.55))}
-.logo{filter:drop-shadow(0 0 16px rgba(255,201,74,.75)) drop-shadow(0 4px 10px rgba(255,201,74,.4))}
-.tab.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 22px -4px rgba(255,201,74,.75)}
-.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 24px -6px rgba(255,201,74,.7)}
-.tfb.on{box-shadow:0 0 16px -3px rgba(255,201,74,.8)}
-.graf{border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 30px -14px rgba(98,140,255,.35)}
-.estado{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.1)}
-.estado i{box-shadow:0 0 10px 1px rgba(69,245,181,.55)}
-/* ===== idiomas de derecha a izquierda (árabe) ===== */
-.lrd,.rec{direction:ltr}
-html[dir=rtl] .graf,html[dir=rtl] .ppbox,html[dir=rtl] code{direction:ltr}
-html[dir=rtl] th,html[dir=rtl] td{text-align:right}
-html[dir=rtl] .pasos{padding-left:0;padding-right:20px}
-html[dir=rtl] .plan{text-align:right}
-html[dir=rtl] .plan i{right:auto;left:10px}
-html[dir=rtl] .tfs .mut{margin-left:0;margin-right:auto}
-html[dir=rtl] .ley i{margin-right:0;margin-left:5px}
+/* ===== cristal negro: menos resplandor de color, más nitidez y reflejo ===== */
+body{background:
+  radial-gradient(900px 560px at 8% -10%,rgba(255,201,74,.075),transparent 60%),
+  radial-gradient(900px 760px at 50% 118%,rgba(110,140,220,.05),transparent 62%),
+  linear-gradient(180deg,#040507,#000);background-attachment:fixed}
+body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.045) 0%,rgba(255,255,255,.012) 22%,transparent 40%)}
+.card{background:
+  linear-gradient(180deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.018) 34%,rgba(255,255,255,0) 34.4%),
+  linear-gradient(180deg,rgba(20,22,28,.94),rgba(5,6,9,.96));
+  border:1px solid rgba(255,255,255,.13);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(255,255,255,.04),inset 1px 0 0 rgba(255,255,255,.04),inset -1px 0 0 rgba(255,255,255,.04),0 1px 0 rgba(255,255,255,.04),0 28px 60px -30px rgba(0,0,0,.95)}
+.nivel{text-shadow:0 0 10px color-mix(in srgb,currentColor 40%,transparent)}
+.rango{text-shadow:none}
+.gauge i[style]{box-shadow:0 0 7px color-mix(in srgb,currentColor 55%,transparent)}
+.tit span{filter:none}
+.logo{filter:drop-shadow(0 0 6px rgba(255,201,74,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.tab.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(0,0,0,.18),0 4px 12px -4px rgba(255,201,74,.45)}
+.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(0,0,0,.18),0 6px 14px -6px rgba(255,201,74,.45)}
+.btn.sec{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.tfb.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 10px -3px rgba(255,201,74,.5)}
+.graf{border-color:rgba(255,255,255,.12);background:#020304;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.estado{border-color:rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.estado i{box-shadow:0 0 6px rgba(69,245,181,.6)}
+.tabs{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.01) 50%,rgba(0,0,0,.4) 50.5%);border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 </style>
 </head>
 <body>
@@ -159,7 +157,6 @@ html[dir=rtl] .ley i{margin-right:0;margin-left:5px}
 <!-- ============ ENTRAR / CREAR CUENTA ============ -->
 <div id="login" class="centro hide">
   <div class="card">
-    <div data-i18n-slot style="justify-self:end"></div>
     <div class="marca"><svg class="logo"><use href="#logo"/></svg><div class="tit">IA <span>Gold Signals</span></div></div>
     <p class="mut" style="text-align:center;font-size:13px">Volatilidad esperada del oro y el Nasdaq para la sesión de Nueva York, calculada cada día a las 8:50 ET.</p>
     <p style="text-align:center;font-size:13px;color:var(--gold);font-weight:700">7 días de prueba gratis · sin tarjeta</p>
@@ -181,7 +178,6 @@ html[dir=rtl] .ley i{margin-right:0;margin-left:5px}
 <!-- ============ PENDIENTE / VENCIDA / BLOQUEADA ============ -->
 <div id="espera" class="centro hide">
   <div class="card" style="text-align:center">
-    <div data-i18n-slot style="justify-self:end"></div>
     <div class="marca"><svg class="logo"><use href="#logo"/></svg></div>
     <h2 id="esT">Suscripción pendiente</h2>
     <p class="mut" id="esM"></p>

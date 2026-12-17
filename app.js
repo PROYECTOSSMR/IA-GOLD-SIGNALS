@@ -258,11 +258,17 @@ function pagos(cont){
     <div class="ppbox"><div class="mut" style="font-size:13px">Cargando PayPal…</div></div>
     <div class="wbox" hidden><div class="cab" style="margin-bottom:4px">Pagar en pesos colombianos</div>
       <div class="mut" style="font-size:13px" id="wPrecio"></div>
-      <button class="btn" id="wPagar" style="width:100%;margin-top:8px">Pagar con PSE, Nequi o tarjeta · Wompi</button></div>
+      <button class="btn" id="wPagar" style="width:100%;margin-top:10px">Pagar con PSE, Nequi o tarjeta · Wompi</button>
+      <div class="mut" style="font-size:12px;margin-top:6px;text-align:center">PSE · Nequi · Bancolombia · tarjetas · vía Wompi</div></div>
     <div class="mut" style="font-size:12px;margin-top:6px">¿Prefieres pagar de otra forma? <a style="color:var(--gold)" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero pagar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></div>`;
   let precios=null;
-  const pintarCOP=()=>{if(!precios)return;const c=precios.planes[plan].cop;
-    $("wPrecio").textContent=`Hoy: ${c.toLocaleString("es-CO")} COP · ${Number(PLANES[plan].usd)} USD a la TRM de ${precios.trm.toLocaleString("es-CO")} (${precios.fecha})`};
+  const NOMBRE_PLAN={mensual:"1 mes",anual:"1 año",vida:"De por vida"};
+  const pintarCOP=()=>{if(!precios)return;
+    $("wPrecio").innerHTML=`<div class="wtrm">TRM de hoy: ${precios.trm.toLocaleString("es-CO")} (${esc(precios.fecha)})</div>`+
+      ["mensual","anual","vida"].map(k=>`<div class="wfila${k===plan?" sel":""}" data-wp="${k}"><span>${NOMBRE_PLAN[k]}</span><span>${Number(PLANES[k].usd)} USD</span><b>${precios.planes[k].cop.toLocaleString("es-CO")} COP</b></div>`).join("");
+    $("wPrecio").querySelectorAll("[data-wp]").forEach(f=>f.onclick=()=>{const bt=cont.querySelector(`[data-plan="${f.getAttribute("data-wp")}"]`);if(bt)bt.click()});
+    const enG=window.I18N&&I18N.lang&&I18N.lang!=="es";
+    $("wPagar").textContent=(enG?`Pay ${{mensual:"1 month",anual:"1 year",vida:"lifetime"}[plan]}`:`Pagar ${NOMBRE_PLAN[plan].toLowerCase()}`)+` · ${precios.planes[plan].cop.toLocaleString("es-CO")} COP`};
   cont.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.getAttribute("data-plan");cont.querySelectorAll("[data-plan]").forEach(x=>x.classList.toggle("sel",x===b));pintarCOP()});
   // Wompi: aparece solo cuando el servidor tiene las llaves configuradas
   fetch(SERVIDOR+"/wompi/precios").then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.activo)return;precios=d;pintarCOP();cont.querySelector(".wbox").hidden=false}).catch(()=>{});

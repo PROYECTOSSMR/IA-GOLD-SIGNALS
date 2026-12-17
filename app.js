@@ -25,6 +25,8 @@ const PLANES = {mensual:{usd:"29.00",txt:"Mensual",det:"29 USD · 30 días"},anu
 const PAYPAL_ACTIVO = true;    // false = botones ocultos para los clientes (modo prueba); se ven solo con ?prueba_pago=1
 const PP_VISIBLE = PAYPAL_ACTIVO || new URLSearchParams(location.search).get("prueba_pago")==="1";
 let PLAN_URL = (new URLSearchParams(location.search).get("plan")||"").toLowerCase();
+const SERVIDOR = "https://iags-pagos.sanfel0586.workers.dev";            // servidor de pagos (Cloudflare)
+const PAGO_WOMPI = new URLSearchParams(location.search).get("pago")==="wompi";   // volvió del checkout de Wompi
 if(!PLANES[PLAN_URL])PLAN_URL="";
 const DIAS_PRUEBA = 7;
 const PREMIO_MES = 7, PREMIO_ANUAL = 30;           // días gratis para quien recomienda, cuando su recomendado paga
@@ -145,7 +147,8 @@ function entrar(){
   }
   subVelas(true);
   if(esAdmin)contarPend();
-  mostrar(PLAN_URL&&!esAdmin?"cuenta":"hoy");
+  mostrar((PLAN_URL||PAGO_WOMPI)&&!esAdmin?"cuenta":"hoy");
+  if(PAGO_WOMPI&&!esAdmin){history.replaceState(null,"",location.pathname);toast("Estamos confirmando tu pago con Wompi…");esperarActivacion()}
 }
 
 // ====== gráfico en vivo (Lightweight Charts™ de TradingView) ======
@@ -253,8 +256,23 @@ function pagos(cont){
   let plan=PLAN_URL||"anual";
   cont.innerHTML=`<div class="planes">${Object.entries(PLANES).map(([k,v])=>`<button class="plan${k===plan?" sel":""}${k==="vida"?" vida":""}" data-plan="${k}"><b>${v.txt}</b><span>${v.det}</span>${k==="anual"?'<i>Ahorra 99 USD</i>':k==="vida"?'<i>Pago único</i>':""}</button>`).join("")}</div>
     <div class="ppbox"><div class="mut" style="font-size:13px">Cargando PayPal…</div></div>
+    <div class="wbox" hidden><div class="cab" style="margin-bottom:4px">Pagar en pesos colombianos</div>
+      <div class="mut" style="font-size:13px" id="wPrecio"></div>
+      <button class="btn" id="wPagar" style="width:100%;margin-top:8px">Pagar con PSE, Nequi o tarjeta · Wompi</button></div>
     <div class="mut" style="font-size:12px;margin-top:6px">¿Prefieres pagar de otra forma? <a style="color:var(--gold)" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero pagar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></div>`;
-  cont.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.getAttribute("data-plan");cont.querySelectorAll("[data-plan]").forEach(x=>x.classList.toggle("sel",x===b))});
+  let precios=null;
+  const pintarCOP=()=>{if(!precios)return;const c=precios.planes[plan].cop;
+    $("wPrecio").textContent=`Hoy: ${c.toLocaleString("es-CO")} COP · ${Number(PLANES[plan].usd)} USD a la TRM de ${precios.trm.toLocaleString("es-CO")} (${precios.fecha})`};
+  cont.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.getAttribute("data-plan");cont.querySelectorAll("[data-plan]").forEach(x=>x.classList.toggle("sel",x===b));pintarCOP()});
+  // Wompi: aparece solo cuando el servidor tiene las llaves configuradas
+  fetch(SERVIDOR+"/wompi/precios").then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.activo)return;precios=d;pintarCOP();cont.querySelector(".wbox").hidden=false}).catch(()=>{});
+  cont.querySelector("#wPagar").onclick=async e=>{const b=e.currentTarget;b.disabled=true;const txt=b.textContent;b.textContent="Abriendo Wompi…";
+    try{const token=await auth.currentUser.getIdToken();
+      const r=await fetch(SERVIDOR+"/wompi/checkout",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({plan,token,vuelta:location.origin+location.pathname+"?pago=wompi"})});
+      const d=await r.json();if(!r.ok||!d.url)throw new Error(d.error||"No se pudo abrir Wompi");
+      location.href=d.url}
+    catch(err){toast(err.message);b.disabled=false;b.textContent=txt}};
   const caja=cont.querySelector(".ppbox");
   cargarPayPal().then(pp=>{caja.innerHTML="";
     pp.Buttons({

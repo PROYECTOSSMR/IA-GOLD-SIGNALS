@@ -333,7 +333,41 @@ function pintar(a,s){
   <div class="fila" style="margin-top:4px"><b style="color:${pc};font-size:17px">${p>=.5?Math.round(p*100)+"% alcista":Math.round((1-p)*100)+"% bajista"}</b><span class="mut">${esc(s.sesgo||"")}</span></div>
   <div class="barra"><div class="v" style="${p>=.5?`left:${(1-p)*100}%;width:${(p-.5)*100}%;background:var(--up)`:`left:50%;width:${(.5-p)*100}%;background:var(--dn)`}"></div><div class="m"></div><div class="p" style="left:${(1-p)*100}%"></div></div>
   <div class="fila mut" style="font-size:11px;margin-top:2px"><span>◀ Alcista</span><span>Bajista ▶</span></div>
-  <div class="mut" style="font-size:12px;margin-top:10px">Calculada ${esc((s.calculado||"").slice(11))} ET · volatilidad con machine learning + red neuronal LSTM</div>`;
+  <div class="mut" style="font-size:12px;margin-top:10px">Calculada ${esc((s.calculado||"").slice(11))} ET · volatilidad con machine learning + red neuronal LSTM</div>
+  ${a==="oro"?zonasHTML(s):""}`;
+}
+
+// ====== DIRECCIÓN ZONAS89 (la calcula la app de escritorio de 8:00 a 11:00 NY y la sigue hasta las 16:00) ======
+function zonasHTML(s){
+  const f2=x=>Number(x||0).toFixed(2),sg=x=>(x>0?"+":"")+Number(x||0).toFixed(1);
+  let h=`<div class="sep"></div><div class="fila"><div class="cab">Dirección · ZONAS89</div>`;
+  if(!s.z_fecha){return h+`</div><div class="mut" style="font-size:13px;margin-top:6px">Se calcula los días hábiles de 8:00 a 11:00 ET.</div>`}
+  const hoy=s.z_fecha===hoyNY(),d=+s.z_dir||0,nv=s.z_nivel||"";
+  const NC={"CONFIRMADA":"var(--up)","NORMAL":"var(--gold)","DÉBIL":"var(--l3)","NO OPERAR":"var(--dn)"};
+  h+=`${hoy?"":`<div class="mut" style="font-size:12px">Última: ${fmtF(s.z_fecha)}</div>`}</div>`;
+  h+=`<div class="fila" style="margin-top:4px"><b style="font-size:20px;color:${d===1?"var(--up)":d===-1?"var(--dn)":nv==="NO OPERAR"?"var(--dn)":"var(--tx)"}">${d===1?"▲ COMPRA":d===-1?"▼ VENTA":nv==="NO OPERAR"?"NO OPERAR":"Sin dirección"}</b>${d&&nv?`<span class="znivel" style="color:${NC[nv]||"var(--tx)"};border-color:${NC[nv]||"var(--line)"}">${esc(nv)}</span>`:""}</div>`;
+  if(s.z_gana)h+=`<div class="mut" style="font-size:12px;margin-top:2px">Históricamente ${s.z_gana}% ganadoras · ${sg(s.z_media)} pips por operación</div>`;
+  if(+s.z_entrada){
+    const be=!!s.z_be_ok,mi=!!s.z_mitad_ok,pc=s.z_pips>0?"var(--up)":s.z_pips<0?"var(--dn)":"var(--tx)";
+    h+=`<div class="mut" style="font-size:13px;margin-top:2px">${esc(s.z_tipo||"")} · ${esc(s.z_paso||"")}${/9:00/.test(s.z_paso||"")?"":" · "+esc(s.z_hora||"")+" ET"}</div>
+    <div class="zgrid">
+      <div><span>Entrada</span><b>${f2(s.z_entrada)}</b></div>
+      <div><span>Stop loss</span><b style="color:var(--dn)">${f2(be?s.z_entrada:s.z_sl)}</b>${be?'<i>en la entrada</i>':""}</div>
+      <div><span>Break-even (+20)</span><b>${f2(s.z_be)}</b>${be?'<i style="color:var(--up)">✓ hecho</i>':""}</div>
+      <div><span>Mitad (+30)</span><b style="color:var(--up)">${f2(s.z_mitad)}</b>${mi?'<i style="color:var(--up)">✓ cobrada</i>':""}</div>
+    </div>
+    <div class="fila" style="margin-top:8px"><b style="color:${pc};font-size:16px">${s.z_viva?"En curso "+sg(s.z_pips)+" pips":esc(s.z_salida||s.z_estado||"")+" · "+sg(s.z_pips)+" pips"}</b><span class="mut" style="font-size:12px">cierre 16:00 ET</span></div>`;
+  }else{
+    h+=`<div style="font-size:14px;margin-top:4px">${esc(s.z_estado||"")}</div>`;
+  }
+  if(s.z_nota)h+=`<div class="mut" style="font-size:12px;margin-top:4px">${esc(s.z_nota)}</div>`;
+  const ch=[];
+  if(d||nv){ch.push(["Sin FOMC/IPC/NFP",!s.z_f_evento]);
+    if(d){ch.push(["Tendencia diaria",[0,d].includes(+s.z_f_tend||0)]);
+      if(+s.z_f_rango>=0)ch.push(["Día con movimiento",+s.z_f_rango>=.63]);
+      if(+s.z_f_sesgo)ch.push(["Sesgo IA de acuerdo",+s.z_f_sesgo===1]);}}
+  if(ch.length)h+=`<div class="zchk">${ch.map(([t,ok])=>`<span class="${ok?"ok":"no"}">${ok?"✓":"✗"} ${t}</span>`).join("")}</div>`;
+  return h;
 }
 
 // ====== JOURNAL DE OPERACIONES (como el Gold Journal): el admin anota, los clientes solo leen ======
@@ -555,6 +589,7 @@ function vGuia(){
     <li><b>ATR:</b> lo que se mueve un día completo en promedio (14 sesiones). Sirve de referencia.</li>
     <li><b>Eventos:</b> noticias de EE. UU.; en rojo las de mayor impacto (FOMC, Powell).</li>
     <li><b>Aviso FOMC:</b> en días de tasas de la Fed el movimiento suele ser mayor y llega después del anuncio; usa el «típico» y el «amplio».</li>
+    <li><b>Dirección ZONAS89 (solo oro):</b> si la vela de las 8:00 de Nueva York toca una ZONA 1 o ZONA 4, entra a las 9:00; si no, cuando una vela de 9:00 o 10:00 toque una zona. Solo a favor de la EMA 50 de 1 hora. SL 20 pips, break-even a +20, mitad en +30 y cierre a las 16:00. El nivel dice qué tan confirmada está: <b>CONFIRMADA</b> (sin FOMC/IPC/NFP, a favor de la tendencia diaria, día con movimiento y sesgo IA de acuerdo: 55 % ganadoras, +7,2 pips por operación en 2024–2026), <b>NORMAL</b> (52 %), <b>DÉBIL</b> (48 %) y <b>NO OPERAR</b> (días de FOMC, IPC o NFP: 36 %).</li>
     <li><b>Sesgo (alcista o bajista):</b> experimental. Muestra hacia dónde se inclina la IA y con qué probabilidad (por ejemplo «56 % bajista»). En las pruebas 2018–2026 la dirección acertó ≈51 %, como una moneda. No la uses para decidir compra o venta.</li>
     <li><b>Úsala para</b> ajustar tus objetivos y tu riesgo: take profit realista, stop acorde a la volatilidad, menos lote en días explosivos, no forzar en días muy tranquilos.</li>
   </ul>

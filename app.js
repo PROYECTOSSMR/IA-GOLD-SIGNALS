@@ -367,6 +367,7 @@ function zonasHTML(s){
       if(+s.z_f_rango>=0)ch.push(["Día con movimiento",+s.z_f_rango>=.63]);
       if(+s.z_f_sesgo)ch.push(["Sesgo IA de acuerdo",+s.z_f_sesgo===1]);}}
   if(ch.length)h+=`<div class="zchk">${ch.map(([t,ok])=>`<span class="${ok?"ok":"no"}">${ok?"✓":"✗"} ${t}</span>`).join("")}</div>`;
+  h+=`<a href="resultados.html" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--gold);text-decoration:none">Ver resultados reales del robot →</a>`;
   return h;
 }
 

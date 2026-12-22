@@ -64,6 +64,7 @@ header .izq{display:flex;align-items:center;gap:11px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:18px;padding:4px;background:rgba(3,5,10,.5);border:1px solid var(--line);border-radius:18px}
 .tab{background:transparent;border:0;border-radius:13px;padding:9px 15px;cursor:pointer;color:var(--mut);font-weight:700;font-size:14px;transition:color .15s,background .15s}
 .tab:hover{color:var(--tx);background:rgba(255,255,255,.05)}
+a.tab{text-decoration:none;display:inline-block}
 .tab.on{background:linear-gradient(180deg,#ffd978,#d9a233);color:#1c1204;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px -8px rgba(240,193,90,.7)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}
 .sig{overflow:hidden}
@@ -209,6 +210,7 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     <button class="tab" data-t="hist">Journal de operaciones</button>
     <button class="tab" data-t="mt5">Indicador MT5</button>
     <button class="tab" data-t="guia">Cómo leerla</button>
+    <a class="tab" href="resultados.html" id="tRes">📈 Resultados del robot</a>
     <button class="tab" data-t="cuenta">Mi suscripción</button>
     <button class="tab" data-t="rec">🎁 Recomendar</button>
     <button class="tab hide" data-t="admin" id="tAdm">Clientes</button>

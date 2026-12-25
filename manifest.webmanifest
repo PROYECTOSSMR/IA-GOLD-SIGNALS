@@ -1,34 +1,29 @@
 {
-  "name": "IA GOLD SENTINEL",
-  "short_name": "Gold Sentinel",
-  "description": "Terminal de trading con IA de Gold Trading Academy: oro y Forex con los precios de tu MT5.",
-  "id": "./",
+  "name": "IA Gold Signals · Gold Trading Academy",
+  "short_name": "IA Gold Signals",
+  "description": "Volatilidad esperada del oro y el Nasdaq para la sesión de Nueva York, con inteligencia artificial.",
+  "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#070304",
-  "theme_color": "#070304",
-  "lang": "es",
-  "categories": [
-    "finance",
-    "business"
-  ],
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
   "icons": [
     {
-      "src": "icons/icon-192.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-maskable-512.png",
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

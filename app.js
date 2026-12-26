@@ -384,7 +384,7 @@ function z9HTML(){
     const cerrada=fase==="CERRADA"||!!hd.resultado;
     const ent=+z.entrada||+hd.entrada||0,slA=+z.sl||0,tpA=+z.tp||0;
     h+=`<div class="fila" style="margin-top:8px"><b style="font-size:22px;color:${col}">${lado}</b><span class="znivel" style="color:var(--gold)">${esc(z.etiqueta||"")}</span></div>
-      <div class="mut" style="font-size:13px">${tipo} · entrada 9:00 ET</div>`;
+      <div class="mut" style="font-size:13px">${tipo} · entrada 9:00 ET${(z.simulada||hd.simulada)?' · <b style="color:var(--blue)">operación simulada</b>':""}</div>`;
     if(ent){
       const slp=slA&&ent?d*(slA-ent):-(+z.sl_pips||20);
       h+=`<div class="zgrid">
@@ -403,7 +403,7 @@ function z9HTML(){
   h+=`<div class="mut" style="font-size:11.5px;margin-top:8px">Guardián: SL 20 · TP 40 · a +30 asegura +10 · a +38 quita el TP y asegura +30 · luego cada +20 sube el SL</div>`;
   // estadisticas reales
   if(st.n){h+=`<div class="z9s"><div><span>Operaciones</span><b>${st.n}</b></div><div><span>Ganadoras</span><b style="color:var(--up)">${st.pct}%</b></div><div><span>Pips</span><b style="color:${st.tot>=0?"var(--up)":"var(--dn)"}">${sg(st.tot)}</b></div></div>
-    <div class="z9u">${st.ult.slice().reverse().map(o=>`<i title="${esc(fFecha(o.id))} ${sg(o.pips)}" style="background:${o.resultado==="GANADA"?"var(--up)":o.resultado==="PERDIDA"?"var(--dn)":"var(--mut)"}"></i>`).join("")}<span class="mut">últimas ${st.ult.length} · resultados reales</span></div>`;}
+    <div class="z9u">${st.ult.slice().reverse().map(o=>`<i title="${esc(fFecha(o.id))} ${sg(o.pips)}" style="background:${o.resultado==="GANADA"?"var(--up)":o.resultado==="PERDIDA"?"var(--dn)":"var(--mut)"}"></i>`).join("")}<span class="mut">últimas ${st.ult.length} · con precios reales${st.ult.some(o=>o.simulada)?" (simuladas)":""}</span></div>`;}
   h+=`<div class="mut" style="font-size:11.5px;margin-top:6px">${Z9_PRUEBA}</div>`;
   if(Z9H.length){h+=`<button class="btn sec" id="z9btn" style="margin-top:8px;padding:6px 12px;font-size:12.5px">${z9Ver?"Ocultar":"Ver"} historial 9AM</button>`;
     if(z9Ver)h+=`<div style="overflow-x:auto;margin-top:8px"><table class="z9t"><tr><th>Fecha</th><th>Lado</th><th>Zona</th><th>Filtro</th><th>Resultado</th></tr>${Z9H.slice(0,40).map(o=>{const dd=+o.op_dir||+o.dir||0;

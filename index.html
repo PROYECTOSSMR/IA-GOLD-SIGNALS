@@ -1,237 +1,512 @@
-<!DOCTYPE html>
-<html lang="es" translate="no">
+<!doctype html>
+<html lang="es">
 <head>
-<meta name="google" content="notranslate">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>IA Gold Signals · Gold Trading Academy</title>
-<meta name="description" content="Volatilidad esperada del oro y el Nasdaq para la sesión de Nueva York, calculada con inteligencia artificial.">
-<meta name="theme-color" content="#05070d">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com https://translate.googleapis.com; img-src 'self' data: blob: https://www.gstatic.com https://www.google.com https://translate.google.com https://translate.googleapis.com https://*.paypal.com https://*.paypalobjects.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://translate.google.com https://iags-pagos.sanfel0586.workers.dev https://www.gstatic.com https://*.paypal.com https://*.braintreegateway.com; frame-src https://journal-trading-61c9d.firebaseapp.com https://translate.google.com https://*.paypal.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com">
-<meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IA GOLD SENTINEL · Trading cuantitativo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem('sg_tema')!=='clasico')document.documentElement.classList.add('tema-fintech')}catch(e){document.documentElement.classList.add('tema-fintech')}</script>
+<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/sentinel-fintech.css?v=4">
+<link rel="preload" as="image" href="img/fondo-4k.jpg">
+<link rel="icon" href="icons/favicon-64.png" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#05060a">
+<meta name="application-name" content="IA GOLD SENTINEL">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="IA Gold Signals">
-<style>
-:root{--bg:#05070d;--card:rgba(255,255,255,.06);--card2:rgba(255,255,255,.085);--line:rgba(255,255,255,.18);--line2:rgba(255,255,255,.3);--tx:#fbfcfe;--mut:#b9c6d9;--gold:#ffc94a;--gold2:#ffe08a;--blue:#82b8ff;
-  --up:#45f5b5;--dn:#ff7d8a;--l0:#62b4ff;--l1:#36e2f2;--l2:#ffc94a;--l3:#ffa45c;--l4:#ff7d8a;--r:20px;--sans:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--num:'Space Grotesk','Manrope',system-ui,sans-serif}
-*{box-sizing:border-box}
-html{background:var(--bg);-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--tx);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;background:
- radial-gradient(900px 600px at 8% -8%,rgba(240,193,90,.20),transparent 60%),
- radial-gradient(800px 700px at 105% 18%,rgba(62,230,168,.11),transparent 60%),
- radial-gradient(900px 800px at 50% 115%,rgba(70,110,255,.13),transparent 60%),
- linear-gradient(180deg,#060912,#04060b);background-attachment:fixed}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 0,transparent 72%);mask-image:radial-gradient(ellipse at 50% 0%,#000 0,transparent 72%)}
-#cargando,#login,#espera,#app,#toast{position:relative}
-button,input{font:inherit;color:inherit}
-h1,h2,h3,p{margin:0}
-h2{font-size:19px;font-weight:800;letter-spacing:-.01em}
-.hide{display:none!important}
-.mut{color:var(--mut)}
-.btn{background:linear-gradient(180deg,#ffd978,#e0a937 55%,#c78d22);color:#1c1204;border:0;border-radius:13px;padding:12px 18px;font-weight:800;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 22px -8px rgba(240,193,90,.55);transition:transform .15s,filter .15s}
-.btn:hover{background:linear-gradient(180deg,#ffd978,#e0a937 55%,#c78d22);filter:brightness(1.06);transform:translateY(-1px)}
-.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line);font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.btn.sec:hover{background:rgba(255,255,255,.12);border-color:var(--line2)}
-.btn.dng{background:rgba(255,107,122,.12);color:#ff9aa5;border:1px solid rgba(255,107,122,.32);box-shadow:none}
-.btn.sm{padding:8px 13px;font-size:13px;border-radius:11px}
-.btn:disabled{opacity:.45;cursor:default;transform:none}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-input{width:100%;background:rgba(5,8,16,.55);border:1px solid var(--line);border-radius:13px;padding:12px 13px;outline:none;transition:border-color .15s,box-shadow .15s}
-input:focus{border-color:rgba(240,193,90,.7);box-shadow:0 0 0 4px rgba(240,193,90,.13)}
-input::placeholder{color:#8090a8}
-label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px;letter-spacing:.02em}
-.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:20px;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 24px 60px -28px rgba(0,0,0,.85);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:#10172a}}
-.err{color:var(--dn);font-size:13px;min-height:18px}
-.centro{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
-.centro .card{width:100%;max-width:420px;display:grid;gap:14px;padding:28px}
-.marca{display:flex;align-items:center;gap:11px;justify-content:center}
-.logo{width:38px;height:38px;flex:none;filter:drop-shadow(0 4px 14px rgba(240,193,90,.45))}
-.centro .marca{flex-direction:column;gap:12px}.centro .logo{width:64px;height:64px}
-.tit{font-size:24px;font-weight:800;letter-spacing:-.02em}
-.tit span{background:linear-gradient(180deg,#ffe29a,#d99a2b);-webkit-background-clip:text;background-clip:text;color:transparent}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:rgba(3,5,10,.5);border:1px solid var(--line);border-radius:15px;padding:4px;gap:4px}
-.seg button{background:transparent;border:0;border-radius:11px;padding:9px;cursor:pointer;color:var(--mut);font-weight:700}
-.seg button.on{background:linear-gradient(180deg,#ffd978,#d9a233);color:#1c1204;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px -8px rgba(240,193,90,.7)}
-.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 44px}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding:6px 2px}
-header .izq{display:flex;align-items:center;gap:11px}
-.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:18px;padding:4px;background:rgba(3,5,10,.5);border:1px solid var(--line);border-radius:18px}
-.tab{background:transparent;border:0;border-radius:13px;padding:9px 15px;cursor:pointer;color:var(--mut);font-weight:700;font-size:14px;transition:color .15s,background .15s}
-.tab:hover{color:var(--tx);background:rgba(255,255,255,.05)}
-a.tab{text-decoration:none;display:inline-block}
-.tab.on{background:linear-gradient(180deg,#ffd978,#d9a233);color:#1c1204;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px -8px rgba(240,193,90,.7)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}
-.sig{overflow:hidden}
-.sig .franja{position:absolute;left:0;right:0;top:0;height:3px;box-shadow:0 0 22px 2px currentColor}
-.fila{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.cab{font-size:11.5px;font-weight:800;letter-spacing:.07em;color:var(--mut);text-transform:uppercase}
-.activo{display:flex;align-items:center;gap:8px;font:700 17px var(--num)}
-.punto{width:11px;height:11px;border-radius:50%;box-shadow:0 0 14px 2px currentColor}
-.nivel{font:700 30px/1.1 var(--sans);letter-spacing:-.02em}
-.rango{font:700 30px/1.1 var(--num);white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.tfs{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px}.tfs .mut{margin-left:auto;font-weight:700;letter-spacing:.04em}.tfb{font:inherit;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mut);cursor:pointer}.tfb.on{background:linear-gradient(180deg,#ffd978,#d9a233);color:#1c1204;border-color:transparent}
-.graf{height:320px;margin-top:6px;border-radius:16px;overflow:hidden;background:rgba(3,5,10,.45);border:1px solid var(--line)}
-.rec{height:6px;border-radius:4px;background:rgba(255,255,255,.09);overflow:hidden}.rec i{display:block;height:100%;width:0;border-radius:4px;transition:width .4s}
-.ley{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--mut);margin-top:8px}.ley i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}.ley i.caja{height:9px;background:rgba(240,193,90,.18);border:1px solid rgba(240,193,90,.4)}
-.planes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}.plan.vida{grid-column:1/-1}
-.plan{position:relative;text-align:left;background:var(--card2,#161a23);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--tx);cursor:pointer;display:grid;gap:3px;font:inherit}
-.plan b{font-size:15px}.plan span{font-size:12.5px;color:var(--mut)}.plan i{position:absolute;top:-9px;right:10px;font-style:normal;font-size:11px;font-weight:700;background:var(--gold);color:#1a1405;padding:2px 8px;border-radius:999px}
-.plan.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.15)}
-.ppbox{background:rgba(255,255,255,.94);border-radius:16px;padding:12px 12px 2px;min-height:60px}.ppbox .mut{color:#555!important}
-.ppok{color:#14532d;background:#dcfce7;border:1px solid #16a34a;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px;line-height:1.4}.ppok b{color:#15803d}
-.gauge{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0 8px}
-.gauge i{height:8px;border-radius:5px;background:rgba(255,255,255,.09)}
-.gauge i[style]{box-shadow:0 0 12px -1px currentColor}
-.sep{height:1px;background:linear-gradient(90deg,transparent,var(--line2),transparent);margin:15px 0}
-.ev{display:flex;align-items:center;gap:8px;padding:3px 0}
-.znivel{font-size:12px;font-weight:800;letter-spacing:.06em;border:1px solid;border-radius:999px;padding:3px 10px}
-.zgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.zgrid div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px}
-.zgrid span{display:block;font-size:11px;color:var(--mut);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-.zgrid b{font-family:var(--num);font-size:16px}.zgrid i{display:block;font-style:normal;font-size:11px;color:var(--mut)}
-.zchk{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.zchk span{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:rgba(255,255,255,.04)}
-.zchk .ok{color:var(--up)}.zchk .no{color:var(--dn)}
-.ev i{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:none;box-shadow:0 0 10px var(--gold)}
-.ev.fuerte{color:var(--dn);font-weight:700}.ev.fuerte i{background:var(--dn);box-shadow:0 0 10px var(--dn)}
-.aviso{background:linear-gradient(180deg,rgba(255,107,122,.14),rgba(255,107,122,.06));border:1px solid rgba(255,107,122,.45);border-radius:16px;padding:14px;margin-top:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.aviso b{color:var(--dn)}
-.barra{position:relative;height:9px;border-radius:6px;background:linear-gradient(90deg,rgba(62,230,168,.28) 0 50%,rgba(255,107,122,.28) 50% 100%);margin:12px 0 5px}
-.barra .v{position:absolute;top:0;bottom:0;border-radius:6px}
-.barra .m{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--tx)}
-.barra .p{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cdd6e6);box-shadow:0 0 0 3px rgba(255,255,255,.14),0 4px 12px rgba(0,0,0,.5)}
-.estado{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
-.estado i{width:8px;height:8px;border-radius:50%;box-shadow:0 0 10px currentColor}
-.tw{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-td{font-variant-numeric:tabular-nums}
-th{color:var(--mut);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
-.pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:800}
-.nota{font-size:12.5px;color:var(--mut);margin-top:16px;text-align:center}
-.pasos{display:grid;gap:10px;padding-left:20px;margin:10px 0 0}
-code{background:rgba(3,5,10,.6);border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-size:13px;font-family:ui-monospace,'JetBrains Mono',Consolas,monospace;color:#eef3fb}
-.jl{display:none}.jitem{display:grid;gap:6px;padding:13px 0;border-bottom:1px solid var(--line)}
-@media (max-width:640px){.jl{display:block}.jt{display:none}}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(10,16,32,.88);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line2);padding:12px 20px;border-radius:14px;z-index:60;font-weight:700;box-shadow:0 18px 40px -12px rgba(0,0,0,.8)}
-@media (max-width:520px){.nivel,.rango{font-size:25px}.wrap{padding:12px 12px 32px}.card{padding:16px}.tab{padding:8px 12px}}
-@media (min-width:1100px){.wrap{max-width:1240px;padding:26px 28px 50px}}
-@media (min-width:1900px){html{zoom:1.25}}
-@media (min-width:2600px){html{zoom:1.6}}
-@media (min-width:3400px){html{zoom:2}}
-@media (prefers-reduced-motion:no-preference){.logo{animation:brilla 1.6s .3s ease-out 1}@keyframes brilla{0%{filter:drop-shadow(0 4px 14px rgba(240,193,90,.2)) brightness(.8)}50%{filter:drop-shadow(0 0 26px rgba(255,220,130,.95)) brightness(1.35)}100%{filter:drop-shadow(0 4px 14px rgba(240,193,90,.45)) brightness(1)}}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-
-.sesg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:10px}.sesi img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);cursor:zoom-in;display:block}
-.wtrm{font-size:12px;opacity:.75;margin:2px 0 8px}.wfila{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);margin-top:6px;cursor:pointer;font-size:14px;color:var(--tx,#e8e8ea)}.wfila span:nth-child(2){opacity:.6;font-size:12px}.wfila b{color:var(--gold);font-size:15px}.wfila.sel{border-color:var(--gold);background:rgba(240,185,11,.08)}
-.wbox{margin-top:12px;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.13);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
-/* ===== cristal negro: menos resplandor de color, más nitidez y reflejo ===== */
-body{background:
-  radial-gradient(900px 560px at 8% -10%,rgba(255,201,74,.075),transparent 60%),
-  radial-gradient(900px 760px at 50% 118%,rgba(110,140,220,.05),transparent 62%),
-  linear-gradient(180deg,#040507,#000);background-attachment:fixed}
-body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(115deg,rgba(255,255,255,.045) 0%,rgba(255,255,255,.012) 22%,transparent 40%)}
-.card{background:
-  linear-gradient(180deg,rgba(255,255,255,.075) 0%,rgba(255,255,255,.018) 34%,rgba(255,255,255,0) 34.4%),
-  linear-gradient(180deg,rgba(20,22,28,.94),rgba(5,6,9,.96));
-  border:1px solid rgba(255,255,255,.13);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(255,255,255,.04),inset 1px 0 0 rgba(255,255,255,.04),inset -1px 0 0 rgba(255,255,255,.04),0 1px 0 rgba(255,255,255,.04),0 28px 60px -30px rgba(0,0,0,.95)}
-.nivel{text-shadow:0 0 10px color-mix(in srgb,currentColor 40%,transparent)}
-.rango{text-shadow:none}
-.gauge i[style]{box-shadow:0 0 7px color-mix(in srgb,currentColor 55%,transparent)}
-.tit span{filter:none}
-.logo{filter:drop-shadow(0 0 6px rgba(255,201,74,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.6))}
-.tab.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(0,0,0,.18),0 4px 12px -4px rgba(255,201,74,.45)}
-.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(0,0,0,.18),0 6px 14px -6px rgba(255,201,74,.45)}
-.btn.sec{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
-.tfb.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 10px -3px rgba(255,201,74,.5)}
-.graf{border-color:rgba(255,255,255,.12);background:#020304;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
-.estado{border-color:rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
-.estado i{box-shadow:0 0 6px rgba(69,245,181,.6)}
-.tabs{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.01) 50%,rgba(0,0,0,.4) 50.5%);border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
-</style>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gold Sentinel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="js/sentinel-shim.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe6a6"/><stop offset=".55" stop-color="#f2c14e"/><stop offset="1" stop-color="#a87617"/></linearGradient><linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c2"/><stop offset=".5" stop-color="#f0c15a"/><stop offset="1" stop-color="#a8741d"/></linearGradient><linearGradient id="gB" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7a4f0f"/><stop offset="1" stop-color="#e8b24a"/></linearGradient></defs>
-<symbol id="logo" viewBox="0 0 48 48"><polygon points="24,3 41,13 41,33 24,45 7,33 7,13" fill="url(#gB)"/><polygon points="24,3 41,13 24,22 7,13" fill="url(#gA)"/><polygon points="7,13 24,22 24,45 7,33" fill="#c68f2f" opacity=".92"/><polygon points="41,13 24,22 24,45 41,33" fill="#8a5c14" opacity=".95"/><polygon points="24,3 30,7 24,22 18,7" fill="#fff" opacity=".35"/><polyline points="7,13 24,22 41,13" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/></symbol></svg>
+<!-- ============ BOOT ============ -->
+<div id="boot">
+  <div class="boot-core"><span></span><span></span><span></span><b class="heb-core">S</b></div>
+  <div class="boot-title gs">IA GOLD <b>SENTINEL</b></div>
+  <div class="boot-lines" id="bootLines"></div>
+  <div class="boot-bar"><i id="bootBar"></i></div>
+</div>
 
-<div id="cargando" class="centro"><span class="mut">Cargando…</span></div>
-
-<!-- ============ ENTRAR / CREAR CUENTA ============ -->
-<div id="login" class="centro hide">
-  <div class="card">
-    <div class="marca"><svg class="logo"><use href="#logo"/></svg><div class="tit">IA <span>Gold Signals</span></div></div>
-    <p class="mut" style="text-align:center;font-size:13px">Volatilidad esperada del oro y el Nasdaq para la sesión de Nueva York, calculada cada día a las 8:50 ET.</p>
-    <p style="text-align:center;font-size:13px;color:var(--gold);font-weight:700">7 días de prueba gratis · sin tarjeta</p>
-    <p id="lRef" class="hide" style="text-align:center;font-size:13px;background:var(--card2);border-radius:10px;padding:8px"></p>
-    <div class="seg"><button type="button" class="on" id="lTIn">Entrar</button><button type="button" id="lTNew">Crear cuenta</button></div>
-    <div><label>Usuario</label><input id="lUser" maxlength="20" placeholder="Ej: carlos_gold" autocomplete="username" autocapitalize="none"></div>
-    <div><label>Contraseña</label><input id="lPass" type="password" placeholder="Tu contraseña" autocomplete="current-password"></div>
-    <div id="lNewBox" class="hide" style="display:grid;gap:12px">
-      <div><label>Repite la contraseña</label><input id="lPass2" type="password" placeholder="Repite la contraseña" autocomplete="new-password"></div>
-      <div><label>Usuario de TradingView <span class="mut" style="font-weight:400">(opcional, para el indicador)</span></label><input id="lTV" maxlength="40" placeholder="Ej: carlos_trader" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-      <p class="mut" style="font-size:12px">Al crear tu cuenta tienes <b>7 días de prueba gratis</b>. Si ya tienes cuenta del Journal, usa «Entrar» con el mismo usuario.</p>
+<!-- ============ TOPBAR ============ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="core"><span></span><span></span><span></span></div>
+    <div>
+      <div class="brand-name gs">IA GOLD <b>SENTINEL</b></div>
+      <div class="brand-sub">Probabilidad medida · v3.0</div>
     </div>
-    <div class="err" id="lErr"></div>
-    <button class="btn" id="lBtn">Entrar</button>
-    <p class="mut" style="text-align:center;font-size:12px">© <span class="anio">2026</span> Gold Trading Academy</p>
+  </div>
+  <select id="symbol" class="sym-select" title="Instrumento"></select>
+  <div class="tf" id="tf"></div>
+  <div class="hdr-price">
+    <div id="hPrice" class="mono">—</div>
+    <div id="hChange" class="mono">—</div>
+  </div>
+  <div class="hdr-stats">
+    <div><span>Máx 24h</span><b id="hHigh" class="mono">—</b></div>
+    <div><span>Mín 24h</span><b id="hLow" class="mono">—</b></div>
+    <div><span id="hVolL">Rango 24h</span><b id="hVol" class="mono">—</b></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="pn-btn" id="probNowBtn" title="Todas las probabilidades del par ahora, cada una comprobada en datos no vistos (tecla P)"><span>🎲</span>Probabilidades</button>
+  <button class="oracle-btn" id="oracleBtn" title="Probabilidad más alta: ¿alza o baja?"><span>🎯</span>¿Alza o baja?</button>
+  <button class="focus-btn" id="focusBtn" title="Enfoque: oculta la columna izquierda para dar más espacio al gráfico (tecla E)">⇤ Enfoque</button>
+  <div class="fs-ctl" title="Tamaño de la letra"><button id="fsDown" title="Letra más pequeña">A−</button><span id="fsVal">120%</span><button id="fsUp" title="Letra más grande">A+</button></div>
+  <button class="chat-toggle" id="chatToggle" title="Chat con el analista IA"><span class="ct-dot"></span>Analista IA</button>
+  <div class="conn" id="conn"><i></i><span>Conectando…</span></div>
+  <div class="clock mono" id="clock"></div>
+</header>
+
+<!-- ============ GRID ============ -->
+<main class="grid">
+
+  <!-- LEFT -->
+  <aside class="col left">
+    <section class="panel scanner">
+      <div class="ph"><h3><i class="dot"></i>Escáner IA</h3><button class="icon-btn" id="rescan" title="Re-escanear">↻</button></div>
+      <div class="scan-filter" id="scanFilter">
+        <button data-f="fx" class="on">Forex</button><button data-f="crypto">Cripto</button><button data-f="all">Todo</button>
+      </div>
+      <div class="scan-head"><span>Par</span><span title="Últimas 24 velas">Ruta</span><span>Precio</span><span>Señal</span></div>
+      <div id="scanList" class="scan-list"></div>
+    </section>
+    <section class="panel regime">
+      <div class="ph"><h3><i class="dot"></i>Régimen de mercado</h3></div>
+      <div class="regime-name" id="regName">—</div>
+      <div class="kv"><span>Fuerza ADX</span><b id="regAdx" class="mono">—</b></div>
+      <div class="meter"><i id="regAdxBar"></i></div>
+      <div class="kv"><span>Volatilidad (percentil)</span><b id="regVol" class="mono">—</b></div>
+      <div class="meter vol"><i id="regVolBar"></i></div>
+      <div class="kv"><span>ATR</span><b id="regAtr" class="mono">—</b></div>
+      <div class="sr-list" id="srList"></div>
+    </section>
+  </aside>
+
+  <!-- CENTER -->
+  <section class="col center">
+    <div class="panel chart-panel">
+      <div class="view-tabs" id="viewTabs">
+        <button data-view="tv" class="on"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17l6-6 4 4 8-8v4h2V3h-8v2h4l-6 6-4-4-8 8z"/></svg>TradingView · tiempo real</button>
+        <button data-view="ai"><i class="dot"></i>Capa IA (niveles y dibujos)</button>
+        <div class="spacer"></div>
+        <button class="pine-btn" id="pineBtn" hidden style="display:none" aria-hidden="true" tabindex="-1"></button>
+      </div>
+
+      <div class="view" id="view-ai">
+        <div class="full-bar" id="fullBar">
+          <div class="fb-title"><span class="gs gs-sm">IA GOLD <b>SENTINEL</b></span><span class="fb-sub">Capa IA · <b id="fbSym">—</b></span></div>
+          <div class="fb-actions">
+            <button class="fb-edge" id="fbEdge" title="Busca entre miles de planes uno con ventaja real y validada">⚔ Buscar ventaja</button>
+            <button class="fb-smc" id="fbSmc" title="Millones de escenarios en todos los núcleos + prueba histórica">🧮 Supercómputo</button>
+            <button class="fb-ask" id="fbAsk" title="La IA analiza si puedes abrir una operación aquí">🧠 ¿Puedo abrir una operación aquí?</button>
+            <button class="fb-chat" id="fbChat" title="Abrir el chat con el analista">💬 Analista IA</button>
+            <button class="fb-exit" id="fbExit" title="Salir de pantalla completa (Esc)">✕ Salir</button>
+          </div>
+        </div>
+        <div class="chart-toolbar">
+          <div class="toggles" id="drawTools">
+            <button data-tool="hline" title="Nivel horizontal (1 clic)">― Nivel</button>
+            <button data-tool="trend" title="Línea de tendencia (2 clics)">╱ Tendencia</button>
+            <button data-tool="rect" title="Zona / rectángulo (2 clics en esquinas opuestas)">▭ Zona</button>
+            <button data-tool="fib" title="Fibonacci (clic en el inicio y en el final del impulso)">≋ Fibonacci</button>
+            <button data-tool="pos" title="Posición: clic en la entrada y clic en el stop; calcula objetivos 2R y 3R">⇅ Posición</button>
+            <button data-tool="measure" title="Medir pips, % y tiempo entre dos puntos">📏 Medir</button>
+            <i class="tb-sep"></i>
+            <button data-act="magnet" class="on" title="Imán: pega los clics al máximo, mínimo, apertura o cierre de la vela">🧲 Imán</button>
+            <button data-act="undo" title="Deshacer último dibujo">↶</button>
+            <button data-act="clear" title="Borrar mis dibujos">✕</button>
+          </div>
+          <button class="pj-btn" id="projBtn" title="Proyección calibrada: hasta dónde suele llegar el precio en las próximas velas y % de tocar cada nivel">🔮 Proyección <b>–</b></button>
+          <button class="eu-btn" id="eurBtn" title="Especialista EUR/USD: recorrido que queda hoy, quién mueve el par, correlaciones y evidencia">🇪🇺 EUR/USD <b>–</b></button>
+          <button class="st-btn" id="statBtn" title="Laboratorio estadístico: régimen HMM, Kalman, Monte Carlo, Hurst, colas, PCA y significación">∑ Estadística <b>–</b></button>
+          <button class="fl-btn" id="flowBtn" title="Cuánto dinero entra en el mercado (futuros del CME + COT)">💰 Flujo <b>–</b></button>
+          <button class="nb-btn" id="nbBtn" title="Motor cuantitativo: probabilidades y distribución OHLC de la próxima vela">🕯 Próxima vela <b>–</b></button>
+          <button class="pro-btn" id="proBtn" title="Conceptos clásicos: sirven para ubicar niveles, NO predicen (sus pruebas rinden como el azar)">🎓 Lectura Pro <b id="proScore">–</b></button>
+          <div class="layers-wrap">
+            <button class="layers-btn" id="layersBtn" title="Qué dibuja la IA en el gráfico">◧ Capas IA <b id="layersN">0</b> ▾</button>
+            <div class="layers-pop" id="layersPop" hidden>
+              <div class="toggles col" id="ovToggles">
+                <div class="lp-h">Sistema</div>
+                <button data-ov="lv">🎯 Plan (entrada · stop · objetivos)</button>
+                <button data-ov="rec">📅 Niveles del día (ayer, Asia, apertura)</button>
+                <button data-ov="sr">📏 Soportes y resistencias</button>
+                <button data-ov="cone">🔮 Proyección calibrada (nube · velas típicas · % de toque)</button>
+                <button data-ov="paths">〰 Caminos reales y escenario más probable</button>
+                <button data-ov="ema">〰 EMA 9/21/50/200</button>
+                <button data-ov="bb">◫ Bollinger</button>
+                <button data-ov="ses">🌍 Sesiones (Asia · Londres · NY) y días</button>
+                <div class="lp-h">Estadística</div>
+                <button data-ov="mc">🎲 Monte Carlo del plan (cono + P(objetivo))</button>
+                <button data-ov="hmm">🌡 Régimen turbulento (HMM)</button>
+                <button data-ov="kal">〰 Tendencia de Kalman ±2σ</button>
+                <button data-ov="flow">💰 Volumen real del CME (dinero) + VWAP</button>
+                <button data-ov="nb">🕯 Próxima vela prevista (bandas P05–P95)</button>
+                <div class="lp-h">Ubicación (hechos medidos, no predicen dirección)</div>
+                <button data-ov="adr" title="Solo el 48 % de los días supera su ADR">📐 ADR: recorrido medio diario</button>
+                <button data-ov="piv" title="El pivote diario se toca el 71 % de los días">🎚 Pivotes diarios y semanal</button>
+                <button data-ov="kz" title="Concentran el 30 % del movimiento en el 25 % del tiempo (volatilidad, no dirección)">⏰ Killzones Londres / Nueva York</button>
+                <button data-ov="tpo">▤ Perfil de mercado (POC / área de valor)</button>
+                <div class="lp-h lp-warn">⚠ Sin ventaja predictiva medida (frente al azar)</div>
+                <button data-ov="conf" class="nev" title="Rebote 52,2 % frente a 51,8 % al azar">⚡ Zonas de confluencia <small>52,2 % vs 51,8 % azar</small></button>
+                <button data-ov="liq" class="nev" title="60,1 % frente a 62,3 % al azar: peor que el azar">💧 Liquidez (Smart Money) <small>60,1 % vs 62,3 % azar</small></button>
+                <button data-ov="pd" class="nev" title="50,1 % frente a 48,5 % al azar">⚖ Premium / descuento + OTE <small>50,1 % vs 48,5 %</small></button>
+                <button data-ov="cdl" class="nev" title="48,3 % frente a 47,9 % al azar">🕯 Velas de giro en niveles <small>48,3 % vs 47,9 %</small></button>
+                <button data-ov="div" class="nev">〽 Divergencias RSI <small>sin ventaja medida</small></button>
+                <button data-ov="struct" class="nev">🧱 Estructura (HH/HL, BOS, FVG/OB) <small>sin ventaja medida</small></button>
+                <button data-ov="trend" class="nev">╱ Líneas de tendencia <small>sin ventaja medida</small></button>
+                <button data-ov="fib" class="nev">≋ Fibonacci <small>sin ventaja medida</small></button>
+                <button data-ov="sig" class="nev" title="El sistema base no supera al azar: −0,046R frente a −0,020R">▲ Señales del sistema base <small>−0,046R vs −0,020R azar</small></button>
+              </div>
+              <div class="layers-foot"><button data-preset="claro" title="Solo lo esencial: plan y proyección">✨ Claro</button><button data-preset="future">🔮 Futuro</button><button data-preset="clean">Limpio</button><button data-preset="smc">Smart money</button><button data-preset="quant">Cuant</button><button data-preset="pro">Profesional</button><button data-preset="all">Todo</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="chart-wrap" id="chartWrap">
+          <div id="tvMain" class="tv-main"></div>
+          <div class="cc" id="chartCtl">
+            <button data-cc="out" title="Alejar (−)">−</button>
+            <button data-cc="in" title="Acercar (+)">+</button>
+            <button data-cc="fit" title="Reencuadrar (Inicio)">⤢</button>
+            <button data-cc="auto" title="Auto-escala del precio">A</button>
+            <button data-cc="log" title="Escala logarítmica">log</button>
+            <button data-cc="shot" title="Guardar imagen del gráfico (PNG)">📷</button>
+            <button data-cc="full" title="Pantalla completa (F)">⛶</button>
+          </div>
+          <button class="cc-live" id="ccLive" hidden title="Volver a la última vela (Fin)">Ir al presente ⏭</button>
+          <div class="sub-bar">
+            <div class="toggles" id="subToggles">
+              <button data-sub="rsi" class="on">RSI</button><button data-sub="macd">MACD</button><button data-sub="stoch">Estoc.</button><button data-sub="flow" title="Flujo neto acumulado del día (CME)">Flujo $</button><button data-sub="none" title="Ocultar el panel de osciladores">Ocultar</button>
+            </div>
+            <span class="cc-help">Arrastra para mover · rueda = zoom · arrastra el eje de precios para estirar · doble clic en el eje = reajustar</span>
+          </div>
+          <div id="tvSub" class="tv-sub"></div>
+          <div id="legend" class="legend mono"></div>
+          <aside class="pro-panel" id="proPanel" hidden></aside>
+          <aside class="pro-panel nb-panel" id="nbPanel" hidden></aside>
+          <aside class="pro-panel fl-panel" id="flowPanel" hidden></aside>
+          <aside class="pro-panel st-panel" id="statPanel" hidden></aside>
+          <aside class="pro-panel eu-panel" id="eurPanel" hidden></aside>
+          <aside class="pro-panel pj-panel" id="projPanel" hidden></aside>
+          <div id="drawHint" class="draw-hint"></div>
+        </div>
+      </div>
+
+      <div class="view on" id="view-tv">
+        <div id="tvWidget" class="tv-widget"></div>
+      </div>
+    </div>
+
+    <div class="vsplit" id="split" title="Arrastra para dar más o menos alto al gráfico"></div>
+    <div class="panel bottom">
+      <div class="modes" id="modes">
+        <button data-mode="op" class="on" title="Lo que necesitas para operar ahora">▶ Operar</button>
+        <button data-mode="an" title="Contexto del mercado">◎ Analizar</button>
+        <button data-mode="lab" title="Pruebas, evidencia y diagnóstico del sistema">⚗ Laboratorio</button>
+      </div>
+      <div class="tabs" id="tabs">
+        <button data-tab="center" data-mode="op" class="on">Señales</button>
+        <button data-tab="paper" data-mode="op" title="Cuenta de práctica: opera con precios reales en vivo, sin dinero real">Cuenta práctica</button>
+        <button data-tab="journal" data-mode="op">Diario en vivo</button>
+        <button data-tab="struct" data-mode="an">Estructuras</button>
+        <button data-tab="rec" data-mode="an">Patrones recurrentes</button>
+        <button data-tab="pf" data-mode="an">Cartera</button>
+        <button data-tab="bt" data-mode="lab">Backtest</button>
+        <button data-tab="prob" data-mode="lab">Probabilidades</button>
+        <button data-tab="log" data-mode="lab">Registro</button>
+        <button data-tab="diag" data-mode="lab">Diagnóstico</button>
+      </div>
+
+      <div class="tab-body on" id="tab-center"><div id="centerBody"></div></div>
+
+      <div class="tab-body" id="tab-pf">
+        <div class="pf-head">
+          <div class="toggles" id="pfVar"></div>
+          <div class="pf-maint"><button class="btn ghost" id="retrainBtn">🔄 Reentrenar con datos nuevos</button></div>
+        </div>
+        <div class="pf-grid">
+          <div class="pf-metrics" id="pfMetrics"></div>
+          <div class="pf-chart"><canvas id="pfCanvas"></canvas></div>
+        </div>
+        <div class="pf-lower"><div><div class="hist-title">Rentabilidad por mes</div><div class="pf-months" id="pfMonths"></div><div class="hist-title">Bloqueadas por el escudo</div><div id="pfSkip" class="pf-skip"></div></div>
+          <div><div class="hist-title">Últimas operaciones simuladas</div><table class="tbl" id="pfTrades"></table></div></div>
+        <div class="bt-note" id="pfNote"></div>
+      </div>
+
+      <div class="tab-body" id="tab-bt">
+        <div class="bt-grid">
+          <div class="bt-params">
+            <label>Umbral señal <input type="number" id="btTh" value="20" min="5" max="80" step="1"></label>
+            <label>Objetivo (× riesgo) <input type="number" id="btTp" value="2" min="1" max="6" step="0.5"></label>
+            <label>Coste % <input type="number" id="btFee" value="0.005" min="0" max="1" step="0.001"></label>
+            <button class="btn acc" id="btRun">Ejecutar backtest</button>
+            <div class="bt-note" id="btNote"></div>
+          </div>
+          <div class="bt-metrics" id="btMetrics"></div>
+          <div class="bt-equity"><canvas id="eqCanvas"></canvas></div>
+        </div>
+      </div>
+
+      <div class="tab-body" id="tab-prob"><div id="probBody"></div></div>
+
+      <div class="tab-body" id="tab-diag"><div id="diagBody"></div></div>
+
+      <div class="tab-body" id="tab-paper">
+        <div class="paper-grid">
+          <div class="order-form">
+            <div class="side-toggle" id="sideToggle">
+              <button data-side="long" class="on long">COMPRA ▲</button>
+              <button data-side="short" class="short">VENTA ▼</button>
+            </div>
+            <div class="ord-info mono" id="ordInfo">Esperando análisis…</div>
+            <button class="btn long" id="ordGo">Abrir COMPRA</button>
+            <label class="chk auto"><input type="checkbox" id="autoPilot"> <span>Piloto automático IA</span></label>
+            <button class="btn ghost" id="paperReset">Reiniciar cuenta</button>
+          </div>
+          <div class="paper-main">
+            <div class="acct" id="acct"></div>
+            <table class="tbl" id="posTbl"></table>
+            <div class="hist-title">Historial</div>
+            <table class="tbl" id="histTbl"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-body" id="tab-journal">
+        <div class="j-head"><div class="acct j-sum" id="jSum"></div><button class="btn ghost" id="jClear">Borrar</button></div>
+        <div class="bt-note">Prueba hacia delante: cada señal aprobada se registra al aparecer y se evalúa con precios en vivo (stop a la entrada en +1R). Es la medición más honesta, porque usa datos que no existían al crearla. Los precios se consultan cada 2–5 s, así que una mecha muy rápida entre consultas puede no detectarse.</div>
+        <div class="j-ana">
+          <div><div class="hist-title">Resultado acumulado (R)</div><div class="j-curve"><canvas id="jCurve"></canvas></div></div>
+          <div><div class="hist-title">Por temporalidad</div><table class="tbl" id="jTf"></table>
+            <div class="hist-title">¿Acierta en vivo lo que promete?</div><table class="tbl" id="jCal"></table></div>
+        </div>
+        <table class="tbl" id="jTbl"></table>
+      </div>
+
+      <div class="tab-body" id="tab-struct">
+        <div class="bt-note" id="stNote"></div>
+        <table class="tbl st-tbl" id="stTbl"></table>
+      </div>
+
+      <div class="tab-body" id="tab-rec">
+        <div class="bt-note" id="recNote"></div>
+        <div class="rec-grid"><table class="tbl" id="recTbl"></table><table class="tbl" id="recSum"></table></div>
+      </div>
+
+      <div class="tab-body" id="tab-log">
+        <div class="log mono" id="logBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT -->
+  <aside class="col right">
+    <section class="panel sig-panel">
+      <div class="ph"><h3><i class="dot"></i>Veredicto maestro</h3><span class="badge mono" id="sigUpd">—</span></div>
+      <div id="verdict" class="verdict"><div class="skeleton" style="height:150px"></div></div>
+      <div class="vd-ctx" id="vdCtx" title="Score del sistema base: es contexto, no señal. La señal oficial es el veredicto de arriba.">—</div>
+      <button class="edge-btn" id="edgeBtn">⚔ Buscador de ventaja <small>15.750 planes · todo el histórico · pruebas contra la suerte</small></button>
+      <button class="smc-btn" id="smcBtn">🧮 Supercómputo Monte Carlo <small>millones de escenarios · todos los núcleos · prueba histórica</small></button>
+      <button class="deep-btn" id="deepBtn">🧠 ¿Puedo abrir una operación aquí? <small>SÍ / NO · stop · objetivo · lotes · la IA lo analiza todo</small></button>
+      <label class="prec-toggle"><input type="checkbox" id="precMode"> <span>★ Modo alta precisión <small>menos señales · no se confirmó en el año ciego (ver 🎲 Probabilidades)</small></span></label>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Escudo de riesgo</h3><span class="badge mono" id="shieldState">—</span></div>
+      <div id="shield"></div>
+      <details class="sh-cfg"><summary>Configurar límites</summary><div id="shieldCfg" class="calc"></div><button class="btn ghost" id="shUnlock">Desbloquear escudo</button></details>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Reglas de mercado</h3><span class="badge mono" id="rulesSum">—</span></div>
+      <div class="rules" id="rules"></div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Calendario económico</h3><span class="badge mono" id="calCur">—</span></div>
+      <div class="cal" id="cal"></div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Mapa de hoy · patrones recurrentes</h3><span class="badge mono" id="recBadge">—</span></div>
+      <div id="recNow" class="rec-now"></div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Estructura de mercado</h3><span class="badge mono" id="stTrend">—</span></div>
+      <div id="structNow" class="struct-now"></div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Análogos históricos</h3><span class="badge mono" id="anaBadge">—</span></div>
+      <div id="analogs" class="model"></div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Análisis del analista IA</h3><button class="icon-btn" id="copyAnalysis" title="Copiar análisis">⧉</button></div>
+      <div class="analysis" id="analysis"></div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Plan de operación</h3><span class="badge mono" id="lvDir">—</span></div>
+      <div class="levels" id="levels"></div>
+    </section>
+
+    <section class="panel" id="sessPanel">
+      <div class="ph"><h3><i class="dot"></i>Sesiones Forex</h3><span class="badge mono" id="sessLiq">—</span></div>
+      <div class="sess" id="sess"></div>
+    </section>
+
+    <section class="panel" id="calcPanel">
+      <div class="ph"><h3><i class="dot"></i>Calculadora de lotaje</h3><button class="icon-btn" id="calcAI" title="Usar el stop de la IA">⚡</button></div>
+      <div class="calc">
+        <label>Capital (USD) <input type="number" id="cBal" value="10000" min="1" step="100"></label>
+        <label>Riesgo % <input type="number" id="cRisk" value="1" min="0.1" max="10" step="0.1"></label>
+        <label>Stop (pips) <input type="number" id="cStop" value="20" min="1" step="0.5"></label>
+        <div class="calc-out" id="calcOut"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Consenso de agentes</h3><span class="badge mono" id="agAgree">—</span></div>
+      <div id="agents" class="agents"></div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Meta-modelo global</h3><span class="badge mono" id="metaBadge">—</span></div>
+      <div class="model" id="metaPanel"></div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Contexto macro y posicionamiento</h3><span class="badge mono" id="mcBadge">—</span></div>
+      <div id="macroCtx" class="macro-ctx"></div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3><i class="dot"></i>Red neuronal v2</h3><span class="badge mono">ensamble 3</span></div>
+      <div class="model" id="model"></div>
+    </section>
+
+    <section class="panel" id="obPanel" hidden>
+      <div class="ph"><h3><i class="dot"></i>Libro de órdenes</h3><span class="badge mono" id="obSpread">—</span></div>
+      <div class="ob" id="ob"></div>
+      <div class="ob-press"><span id="obBidP">—</span><div class="meter split"><i id="obBar"></i></div><span id="obAskP">—</span></div>
+    </section>
+
+    <div class="disclaimer">Herramienta educativa y de análisis. No constituye asesoría financiera. El trading con apalancamiento conlleva alto riesgo de pérdida.</div>
+  </aside>
+</main>
+
+<footer class="tape"><div class="tape-inner mono" id="tape"></div></footer>
+
+<!-- ============ CHAT IA ============ -->
+<aside class="chat" id="chatPanel" hidden>
+  <div class="chat-head">
+    <div class="core sm"><span></span><span></span><span></span></div>
+    <div class="chat-title"><b>Analista de IA GOLD SENTINEL</b><span class="chat-model" id="chatModel">Comprobando…</span></div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="chatCfg" title="Configurar clave de API">⚙</button>
+    <button class="icon-btn" id="chatClear" title="Nueva conversación">⟲</button>
+    <button class="icon-btn" id="chatClose" title="Cerrar">✕</button>
+  </div>
+  <div class="chat-setup" id="chatSetup" hidden>
+    <b>Conecta el analista IA</b>
+    <p id="setupMsg">El chat usa Claude (Anthropic). Crea una clave en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> y pégala aquí. Se guarda solo en este ordenador, en <code>config.env</code>.</p>
+    <form id="keyForm"><input type="password" id="keyInput" placeholder="sk-ant-…" autocomplete="off"><button class="btn acc">Guardar</button></form>
+  </div>
+  <div class="chat-msgs" id="chatMsgs"></div>
+  <form class="chat-input" id="chatForm">
+    <textarea id="chatInput" rows="1" placeholder="Pregunta sobre el gráfico… (Enter para enviar)"></textarea>
+    <button class="chat-send" id="chatSend" title="Enviar">➤</button>
+    <button type="button" class="chat-send stop" id="chatStop" title="Detener" hidden>■</button>
+  </form>
+  <div class="chat-foot">Analista IA · ve tu gráfico en vivo, dibuja, cambia de par y busca noticias · no es asesoría financiera</div>
+</aside>
+
+<!-- ============ MODAL REENTRENAMIENTO ============ -->
+<div class="modal" id="rtModal" hidden>
+  <div class="modal-box">
+    <div class="ph"><h3><i class="dot"></i>Reentrenamiento con datos nuevos</h3><button class="icon-btn" id="rtClose">✕</button></div>
+    <div id="rtSteps" class="rt-steps"></div>
+    <div id="rtCmp" class="rt-cmp"></div>
+    <pre id="rtLog" class="rt-log mono"></pre>
+    <div class="modal-actions" id="rtActions"></div>
   </div>
 </div>
 
-<!-- ============ PENDIENTE / VENCIDA / BLOQUEADA ============ -->
-<div id="espera" class="centro hide">
-  <div class="card" style="text-align:center">
-    <div class="marca"><svg class="logo"><use href="#logo"/></svg></div>
-    <h2 id="esT">Suscripción pendiente</h2>
-    <p class="mut" id="esM"></p>
-    <div id="esPago" style="text-align:left;margin:6px 0 4px"></div>
-    <a class="btn sec" id="esW" target="_blank" rel="noopener" style="text-decoration:none">Activar por WhatsApp</a>
-    <button class="btn sec" id="esR">Revisar de nuevo</button>
-    <button class="btn sec" id="esS">Salir</button>
+<!-- ============ MODAL PINE ============ -->
+<div class="modal" id="pineModal" hidden>
+  <div class="modal-box">
+    <div class="ph"><h3><i class="dot"></i>Exportar análisis a TradingView</h3><button class="icon-btn" id="pineClose">✕</button></div>
+    <ol class="pine-steps">
+      <li>Abre tu gráfico en <b>TradingView</b> con el mismo par.</li>
+      <li>Pulsa <b>«Copiar código»</b> aquí abajo. En TradingView abre el <b>Editor Pine</b> → borra lo que haya → pega (Ctrl + V).</li>
+      <li>Pulsa <b>«Añadir al gráfico»</b>: aparecerán las líneas de la IA y las tuyas.</li>
+      <li>Las líneas se <b>alinean solas</b> al precio de tu bróker (cada uno cotiza unos pips distinto). Puedes desactivarlo en los ajustes del indicador.</li>
+    </ol>
+    <textarea id="pineCode" class="mono" readonly spellcheck="false" hidden aria-hidden="true" tabindex="-1" style="display:none"></textarea>
+    <div class="pine-oculto" style="display:flex;align-items:center;gap:12px;padding:16px 18px;margin:6px 0 4px;border:1px solid var(--line2);border-radius:12px;background:rgba(255,255,255,.03)"><span style="font-size:24px">🔒</span><div><b>Código listo y protegido</b><div style="color:var(--mut);font-size:13px;margin-top:2px">El código no se muestra en pantalla. Cópialo o descárgalo para pegarlo en TradingView.</div></div></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="pineDl">Descargar .pine</button>
+      <button class="btn acc" id="pineCopy">Copiar código</button>
+    </div>
   </div>
 </div>
 
-<!-- ============ APP ============ -->
-<div id="app" class="wrap hide">
-  <header>
-    <div class="izq"><svg class="logo"><use href="#logo"/></svg><div><div class="tit" style="font-size:20px">IA <span>Gold Signals</span></div><div class="mut" style="font-size:12.5px" id="hola"></div></div></div>
-    <div style="display:flex;align-items:center;gap:8px;margin-left:auto"><div class="estado" id="vivo"><i style="background:var(--mut)"></i><span>Conectando…</span></div><span id="i18nSlot"></span></div>
-  </header>
-  <nav class="tabs" id="tabs">
-    <button class="tab on" data-t="hoy">Señal de hoy</button>
-    <button class="tab" data-t="hist">Journal de operaciones</button>
-    <button class="tab" data-t="mt5">Indicador MT5</button>
-    <button class="tab" data-t="guia">Cómo leerla</button>
-    <a class="tab" href="resultados.html" id="tRes">📈 Resultados del robot</a>
-    <button class="tab" data-t="cuenta">Mi suscripción</button>
-    <button class="tab" data-t="rec">🎁 Recomendar</button>
-    <button class="tab hide" data-t="admin" id="tAdm">Clientes</button>
-    <button class="tab" id="tSalir">Salir</button>
-  </nav>
-
-  <div id="bPrueba" class="card hide" style="margin-bottom:14px;border-color:var(--gold);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"></div>
-  <section id="v-hoy"><div class="grid"><div class="card sig" id="c-oro"></div><div class="card sig" id="c-nasdaq"></div></div>
-    <p class="nota">Herramienta de análisis. No es recomendación de inversión. La dirección (alcista o bajista) es experimental y no tiene ventaja probada.</p></section>
-  <section id="v-hist" class="hide"></section>
-  <section id="v-mt5" class="hide"></section>
-  <section id="v-guia" class="hide"></section>
-  <section id="v-cuenta" class="hide"></section>
-  <section id="v-rec" class="hide"></section>
-  <section id="v-admin" class="hide"></section>
-</div>
-<div id="toast" class="hide"></div>
-
-<script src="i18n_dic.js"></script>
-<script src="i18n.js"></script>
-<script type="module" src="app.js"></script>
-
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="js/diag.js"></script>
+<script src="js/indicators.js"></script>
+<script src="js/data.js"></script>
+<script src="js/meta_model.js"></script>
+<script src="js/validation_stats.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/structure.js"></script>
+<script src="js/recurrent.js"></script>
+<script src="js/recurrent_stats.js"></script>
+<script src="js/portfolio_stats.js"></script>
+<script src="js/structure_stats.js"></script>
+<script src="js/analog_db.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/protools.js"></script>
+<script src="js/pro_stats.js"></script>
+<script src="js/nextbar.js"></script>
+<script src="js/nextbar_model.js"></script>
+<script src="js/tvchart.js"></script>
+<script src="js/pine.js?v=4"></script>
+<script src="js/verifier.js"></script>
+<script src="js/chat.js?v=3"></script>
+<script src="js/oracle.js"></script>
+<script src="js/plan_stats.js"></script>
+<script src="js/center.js"></script>
+<script src="js/deep.js"></script>
+<script src="js/statlab.js"></script>
+<script src="js/stat_stats.js"></script>
+<script src="js/statui.js"></script>
+<script src="js/supermc.js"></script>
+<script src="js/edge.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/flow_stats.js"></script>
+<script src="js/flowui.js"></script>
+<script src="js/nbui.js"></script>
+<script src="js/eurusd_stats.js"></script>
+<script src="js/eurusd.js"></script>
+<script src="js/eurui.js"></script>
+<script src="js/backtest_stats.js"></script>
+<script src="js/probui.js"></script>
+<script src="js/rigor.js"></script>
+<script src="js/verdict.js"></script>
+<script src="js/projection.js"></script>
+<script src="js/projection_stats.js"></script>
+<script src="js/projui.js"></script>
+<script src="js/probnow.js"></script>
+<script src="js/app.js?v=5"></script>
+<script src="js/sentinel-tg.js"></script>
+<script src="js/sentinel-vista.js?v=3"></script>
+<script type="module" src="js/sentinel.js"></script>
+<aside class="pn-panel" id="probNowPanel" hidden></aside>
 </body>
 </html>

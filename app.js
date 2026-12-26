@@ -333,14 +333,21 @@ function pintar(a,s){
   <div class="cab" style="margin-bottom:6px">Eventos de hoy · EE. UU. (hora NY)</div>
   ${ev.length?ev.map(e=>`<div class="ev ${/FOMC|Powell/.test(e)?"fuerte":""}"><i></i>${esc(e)}</div>`).join(""):'<div class="mut">Sin eventos de alto impacto</div>'}
   <div class="sep"></div>
-  <div class="fila"><div class="cab">Sesgo · experimental</div><div class="mut" style="font-size:12px">acierto histórico ≈ ${A.acierto}</div></div>
-  <div class="fila" style="margin-top:4px"><b style="color:${pc};font-size:17px">${p>=.5?Math.round(p*100)+"% alcista":Math.round((1-p)*100)+"% bajista"}</b><span class="mut">${esc(s.sesgo||"")}</span></div>
-  <div class="barra"><div class="v" style="${p>=.5?`left:${(1-p)*100}%;width:${(p-.5)*100}%;background:var(--up)`:`left:50%;width:${(.5-p)*100}%;background:var(--dn)`}"></div><div class="m"></div><div class="p" style="left:${(1-p)*100}%"></div></div>
-  <div class="fila mut" style="font-size:11px;margin-top:2px"><span>◀ Alcista</span><span>Bajista ▶</span></div>
+  ${a==="oro"&&z9DirHoy()?z9Sesgo(p):sesgoIA(p,pc,A,s)}
   <div class="mut" style="font-size:12px;margin-top:10px">Calculada ${esc((s.calculado||"").slice(11))} ET · volatilidad con machine learning + red neuronal LSTM</div>
   ${a==="oro"?zonasHTML(s):""}`;
 }
 
+
+function sesgoIA(p,pc,A,s){return `<div class="fila"><div class="cab">Sesgo · experimental</div><div class="mut" style="font-size:12px">acierto histórico ≈ ${A.acierto}</div></div>
+  <div class="fila" style="margin-top:4px"><b style="color:${pc};font-size:17px">${p>=.5?Math.round(p*100)+"% alcista":Math.round((1-p)*100)+"% bajista"}</b><span class="mut">${esc(s.sesgo||"")}</span></div>
+  <div class="barra"><div class="v" style="${p>=.5?`left:${(1-p)*100}%;width:${(p-.5)*100}%;background:var(--up)`:`left:50%;width:${(.5-p)*100}%;background:var(--dn)`}"></div><div class="m"></div><div class="p" style="left:${(1-p)*100}%"></div></div>
+  <div class="fila mut" style="font-size:11px;margin-top:2px"><span>◀ Alcista</span><span>Bajista ▶</span></div>`}
+function z9DirHoy(){return !!(Z9&&Z9.fecha===hoyNY()&&+Z9.dir&&["PREVISTA","SENAL","ABIERTA","CERRADA"].includes(Z9.fase))}
+function z9Sesgo(p){const d=+Z9.dir;
+  return `<div class="fila"><div class="cab" style="color:var(--gold)">Sesgo · robot Zona 9AM</div><div class="mut" style="font-size:12px">${Z9.fase==="PREVISTA"?"previsto":"confirmado a las 9:00 ET"}</div></div>
+  <div class="fila" style="margin-top:4px"><b style="color:${d===1?"var(--up)":"var(--dn)"};font-size:19px">${d===1?"▲ Alcista · COMPRA":"▼ Bajista · VENTA"}</b><span class="znivel" style="color:var(--gold)">${esc(Z9.etiqueta||"")}</span></div>
+  <div class="mut" style="font-size:12px;margin-top:4px">Lo da el robot con la zona FVG 1H/4H de las 9:00 · modelos IA (referencia): ${p>=.5?Math.round(p*100)+"% alcista":Math.round((1-p)*100)+"% bajista"}</div>`}
 
 // ====== ZONA 9AM: la publica el robot GTA_Zona9AM (MT5) en senal_9am/_hoy y senal_9am/{fecha} ======
 let Z9=null, Z9H=[], z9Ver=false;

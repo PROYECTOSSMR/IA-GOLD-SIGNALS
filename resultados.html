@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://firestore.googleapis.com; object-src 'none'; base-uri 'self'">
-<title>Zonas89 · Resultados en vivo · Gold Trading Academy</title>
-<meta name="description" content="Resultados reales del robot Zonas89 en oro (XAU/USD): cada operación se publica sola al cerrarse.">
+<title>Resultados en vivo · Gold Trading Academy</title>
+<meta name="description" content="Resultados reales de los robots de oro (XAU/USD) de Gold Trading Academy: cada operación se publica sola al cerrarse.">
 <meta name="theme-color" content="#05070d">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,6 +46,9 @@ svg{display:block;width:100%;height:auto}
 .vacio{padding:30px 10px;text-align:center;color:var(--mut)}
 .pie{color:var(--mut);font-size:12.5px;margin-top:26px;line-height:1.6}
 .pie a{color:var(--gold)}
+.robots{display:inline-flex;gap:6px;margin-top:22px;border:1px solid var(--line);border-radius:999px;padding:4px}
+.robots a{padding:6px 14px;border-radius:999px;color:var(--mut);text-decoration:none;font-weight:700;font-size:13px}
+.robots a.on{background:var(--gold);color:#1a1300}
 </style>
 </head>
 <body>
@@ -55,8 +58,8 @@ svg{display:block;width:100%;height:auto}
     <div class="vivo"><i></i><span id="act">Cargando…</span></div>
   </header>
 
-  <h1>Robot <span>Zonas89</span> · resultados reales</h1>
-  <p class="lead">Opera oro (XAU/USD) solo con la regla Zonas89: zonas de 1H y 4H, EMA 50, entrada entre 9:00 y 11:00 de Nueva York, SL 20 pips, break-even a +20, mitad en +30 y cierre a las 16:00. Cada operación se publica aquí sola, en cuanto se cierra. Sin editar ni borrar nada.</p>
+  <h1 id="tit">Robot <span>Zona 9AM</span> · resultados reales</h1>
+  <p class="lead" id="lead"></p>
 
   <div class="kpis">
     <div class="card kpi"><span>Resultado</span><b id="kR">—</b><small id="kRs">con 1 % de riesgo por operación</small></div>
@@ -78,7 +81,7 @@ svg{display:block;width:100%;height:auto}
 
   <div class="card"><div class="cab"><span>Operaciones</span><span id="opsTxt"></span></div><div class="tabla" id="ops"></div></div>
 
-  <p class="pie">1 R = lo que se pierde si toca el SL (20 pips). Con 1 % de riesgo por operación, 1 R equivale a 1 % de la cuenta. La prueba de referencia es de 2024 a 2026 con la misma regla y filtros (sin FOMC/IPC/NFP, a favor de la tendencia diaria y sin días muy tranquilos). Cuenta demo.<br>
+  <p class="pie">1 R = lo que se pierde si toca el SL (20 pips). Con 1 % de riesgo por operación, 1 R equivale a 1 % de la cuenta. <span id="notaPrueba"></span><br>
   Resultados pasados no garantizan resultados futuros. Herramienta educativa: no es una recomendación de inversión.<br>
   <a href="./">Ir a IA Gold Signals</a></p>
 </div>

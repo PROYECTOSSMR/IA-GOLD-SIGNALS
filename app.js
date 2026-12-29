@@ -347,7 +347,7 @@ function z9DirHoy(){return !!(Z9&&Z9.fecha===hoyNY()&&+Z9.dir&&["PREVISTA","SENA
 function z9Sesgo(p){const d=+Z9.dir;
   return `<div class="fila"><div class="cab" style="color:var(--gold)">Sesgo · robot Zona 9AM</div><div class="mut" style="font-size:12px">${Z9.fase==="PREVISTA"?"previsto":"confirmado a las 9:00 ET"}</div></div>
   <div class="fila" style="margin-top:4px"><b style="color:${d===1?"var(--up)":"var(--dn)"};font-size:19px">${d===1?"▲ Alcista · COMPRA":"▼ Bajista · VENTA"}</b><span class="znivel" style="color:var(--gold)">${esc(Z9.etiqueta||"")}</span></div>
-  <div class="mut" style="font-size:12px;margin-top:4px">Lo da el robot con la zona FVG 1H/4H de las 9:00 · modelos IA (referencia): ${p>=.5?Math.round(p*100)+"% alcista":Math.round((1-p)*100)+"% bajista"}</div>`}
+  <div class="mut" style="font-size:12px;margin-top:4px">Lo da el robot con la zona 1, 4 o 1-4 de las 9:00 · modelos IA (referencia): ${p>=.5?Math.round(p*100)+"% alcista":Math.round((1-p)*100)+"% bajista"}</div>`}
 
 // ====== ZONA 9AM: la publica el robot GTA_Zona9AM (MT5) en senal_9am/_hoy y senal_9am/{fecha} ======
 let Z9=null, Z9H=[], z9Ver=false;
@@ -377,7 +377,7 @@ function z9HTML(){
   h+=`</div>`;
   // senal
   const d=+z.dir||+z.op_dir||0,fase=z.fase||"",lado=d===1?"▲ COMPRA":d===-1?"▼ VENTA":"";
-  const col=d===1?"var(--up)":"var(--dn)",tipo=z.nuevo?"FVG nuevo de 4H en formación (impulso)":z.dist>0?`a ${Number(z.dist).toFixed(1)} pips de la zona`:"precio dentro de la zona";
+  const col=d===1?"var(--up)":"var(--dn)",tipo=z.nuevo?"Zona 4 nueva en formación (impulso)":z.dist>0?`a ${Number(z.dist).toFixed(1)} pips de la zona`:"precio dentro de la zona";
   if(fase==="FIN DE SEMANA")h+=`<div style="font-size:14px;margin-top:8px">Fin de semana · el robot vuelve el lunes a las 9:00 ET.</div>`;
   else if(fase==="ESPERA")h+=`<div style="font-size:14px;margin-top:8px">Buscando zona… entrada a las 9:00 ET (faltan <b id="z9cd">${z9Falta()}</b>)</div>`;
   else if(fase==="PREVISTA"){
@@ -407,7 +407,7 @@ function z9HTML(){
       h+=`<div class="fila" style="margin-top:8px"><b style="color:${pc};font-size:17px">En curso ${sg(z.pips)} pips</b><span class="mut" style="font-size:12px">en vivo</span></div>`;}
     else if(!ent)h+=`<div style="font-size:13px;margin-top:6px">${esc(z.estado||"")}</div>`;
   }
-  h+=`<div class="mut" style="font-size:11.5px;margin-top:8px">Guardián: SL 20 · TP 40 · a +30 asegura +10 · a +38 quita el TP y asegura +30 · luego cada +20 sube el SL</div>`;
+  h+=`<div class="mut" style="font-size:11.5px;margin-top:8px">Guardián: SL 20 · TP 40 · a +30 asegura +20 · a +38 quita el TP y asegura +30 · luego cada +20 sube el SL</div>`;
   // estadisticas reales
   if(st.n){h+=`<div class="z9s"><div><span>Operaciones</span><b>${st.n}</b></div><div><span>Ganadoras</span><b style="color:var(--up)">${st.pct}%</b></div><div><span>Pips</span><b style="color:${st.tot>=0?"var(--up)":"var(--dn)"}">${sg(st.tot)}</b></div></div>
     <div class="z9u">${st.ult.slice().reverse().map(o=>`<i title="${esc(fFecha(o.id))} ${sg(o.pips)}" style="background:${o.resultado==="GANADA"?"var(--up)":o.resultado==="PERDIDA"?"var(--dn)":"var(--mut)"}"></i>`).join("")}<span class="mut">últimas ${st.ult.length} · con precios reales${st.ult.some(o=>o.simulada)?" (simuladas)":""}</span></div>`;}
@@ -585,7 +585,7 @@ async function editarOp(o){
     <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:8px">${inp("oF","Fecha",o.fecha,"date")}${inp("oH","Hora",o.hora,"time")}${inp("oS","Símbolo",esc(o.sim),"text")}</div>
     <div><label>Dirección</label><div class="seg"><button type="button" id="oB" class="${o.dir==="BUY"?"on":""}">COMPRA</button><button type="button" id="oV" class="${o.dir!=="BUY"?"on":""}">VENTA</button></div></div>
     <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:8px">${inp("oL","Lotes",o.lotes)}${inp("oE","Precio de entrada",o.ent)}${inp("oSL","Stop Loss",o.sl)}${inp("oTP","Take Profit",o.tp)}${inp("oX","Precio de salida",o.sal)}${inp("oP","Resultado $ (vacío = se calcula)",o.auto?"":o.pl)}</div>
-    <div><label>Estrategia / setup</label><input id="oEs" maxlength="80" placeholder="Ej: FVG 1H mitigado + señal IA Explosiva" value="${esc(o.estr||"")}"></div>
+    <div><label>Estrategia / setup</label><input id="oEs" maxlength="80" placeholder="Ej: Zona 1 mitigada + señal IA Explosiva" value="${esc(o.estr||"")}"></div>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px"><div><label>Emoción</label>${sel("oEm",["","Tranquilo","Confiado","Dudoso","Ansioso","Con miedo","Euforia","Venganza / revenge","Aburrido"],o.emo)}</div>
       <div><label>¿Seguí mi plan?</label>${sel("oPl",["","Sí","No"],o.plan)}</div></div>
     <div><label>Capturas de pantalla (hasta 6)</label>

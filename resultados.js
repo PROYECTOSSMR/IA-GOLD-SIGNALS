@@ -1,10 +1,27 @@
-// Página pública de resultados del robot Zonas89. Lee /resultados_z89 de Firestore (lectura pública).
+// Página pública de resultados de los robots. Por defecto Zona 9AM (/resultados_9am); ?c=z89 o ?c=fondeo para Zonas89.
 (function () {
   "use strict";
   var PROY = "journal-trading-61c9d";
-  var COL = (new URLSearchParams(location.search).get("c") === "fondeo") ? "resultados_z89_fondeo" : "resultados_z89";
+  var C = new URLSearchParams(location.search).get("c") || "9am";
+  var COL = C === "fondeo" ? "resultados_z89_fondeo" : C === "z89" ? "resultados_z89" : "resultados_9am";
+  var ES9 = COL === "resultados_9am";
+  var CFG = ES9 ? {
+    titulo: 'Robot <span>Zona 9AM</span> · resultados reales',
+    lead: 'Opera oro (XAU/USD) a las 9:00 de Nueva York en la zona 1, 4 o 1-4 (o en la zona 4 nueva que se está formando). SL 20 pips, TP 40; a +30 el guardián asegura +20, a +38 quita el TP y asegura +30, y luego sube el stop cada +20. Cada operación se publica aquí sola, en cuanto se cierra. Sin editar ni borrar nada.',
+    horario: 'El robot entra a las 9:00 de Nueva York, días hábiles.',
+    prueba: { gana: 49, media: 3.6, mes: 3.7 },
+    nota: 'La prueba de referencia es de octubre a diciembre de 2026 con datos reales de MT5 (59 operaciones, con spread). Cuenta demo.',
+    doc: 'Zona 9AM · Resultados en vivo · Gold Trading Academy'
+  } : {
+    titulo: 'Robot <span>Zonas89</span> · resultados reales',
+    lead: 'Opera oro (XAU/USD) solo con la regla Zonas89: zonas de 1H y 4H, EMA 50, entrada entre 9:00 y 11:00 de Nueva York, SL 20 pips, break-even a +20, mitad en +30 y cierre a las 16:00. Cada operación se publica aquí sola, en cuanto se cierra. Sin editar ni borrar nada.',
+    horario: 'El robot busca entrada de 9:00 a 11:00 de Nueva York, días hábiles.',
+    prueba: { gana: 55, media: 5.6, mes: 1.6 },
+    nota: 'La prueba de referencia es de 2024 a 2026 con la misma regla y filtros (sin FOMC/IPC/NFP, a favor de la tendencia diaria y sin días muy tranquilos). Cuenta demo.',
+    doc: 'Zonas89 · Resultados en vivo · Gold Trading Academy'
+  };
   var BASE = "https://firestore.googleapis.com/v1/projects/" + PROY + "/databases/(default)/documents/" + COL;
-  var PRUEBA = { gana: 55, media: 5.6, mes: 1.6 };   // prueba 2024-2026 con la salida del robot (v1.06)
+  var PRUEBA = CFG.prueba;
   var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
   function $(id) { return document.getElementById(id); }
@@ -115,7 +132,7 @@
       } else {
         h += '<b style="font:700 18px var(--num)">' + esc(vivo.estado || "Sin operación") + "</b>" +
           (vivo.nota ? '<div class="mut" style="margin-top:6px">' + esc(vivo.nota) + "</div>" : "") +
-          '<div class="mut" style="margin-top:10px;font-size:13px">El robot busca entrada de 9:00 a 11:00 de Nueva York, días hábiles.</div>';
+          '<div class="mut" style="margin-top:10px;font-size:13px">' + esc(CFG.horario) + '</div>';
       }
       $("hoy").innerHTML = h;
       $("hoyAct").textContent = vivo.actualizado ? "act. " + vivo.actualizado.slice(11) + " NY" : "";
@@ -124,12 +141,20 @@
     $("act").textContent = "En vivo · " + ahora.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
   }
 
+  function textos() {
+    document.title = CFG.doc;
+    $("tit").innerHTML = CFG.titulo;
+    $("lead").textContent = CFG.lead;
+    $("notaPrueba").textContent = CFG.nota;
+  }
+
   function cargar() {
     leerTodo(null, []).then(pintar).catch(function (e) {
       $("act").textContent = "Sin conexión";
       $("hoy").innerHTML = '<div class="vacio">No se pudieron leer los resultados (' + esc(e.message) + ").</div>";
     });
   }
+  textos();
   cargar();
   setInterval(cargar, 60000);
 })();

@@ -684,6 +684,8 @@ function vCuenta(){
   $("v-cuenta").innerHTML=`<div class="card" style="display:grid;gap:10px;max-width:520px"><div class="cab">Mi suscripción</div>
   <div class="fila"><span class="mut">Usuario</span><b>${esc(nombre)}</b></div>
   <div class="fila"><span class="mut">Estado</span><b style="color:var(--up)">${perfil&&perfil.prueba?"Prueba gratis":vida?"Activa · de por vida":"Activa"}</b></div>
+  <div class="fila"><span class="mut">Plan en MT5</span><b style="color:${perfil&&perfil.nivel==="pro"?"var(--gold)":"var(--tx)"}">${perfil&&perfil.nivel==="pro"?"Pro · robot Zona 9AM":"Señales"}</b></div>
+  ${perfil&&perfil.nivel==="pro"?`<div class="fila"><span class="mut">Cuenta MT5 del robot</span><b>${perfil.cuenta_mt5?esc(perfil.cuenta_mt5):"pendiente (escríbenos tu número de cuenta)"}</b></div>`:""}
   <div class="fila"><span class="mut">Precio</span><b>${PRECIO}</b></div>
   <div class="fila"><span class="mut">Vence</span><b>${vida?"Nunca ♾":(v?v.toLocaleDateString("es-CO"):"—")+` (${dias} días)`}</b></div>
   ${vida?'<div class="aviso" style="border-color:var(--gold);margin-top:0"><b style="color:var(--gold)">Tienes acceso de por vida.</b> No tienes que renovar nunca. ¡Gracias por tu confianza!</div>':`<div class="sep"></div><div class="cab">${perfil&&perfil.prueba?"Suscribirme":"Renovar o cambiar de plan"}</div>
@@ -727,7 +729,7 @@ async function vAdmin(){
   const v=$("v-admin");v.innerHTML='<div class="card mut">Cargando clientes…</div>';
   try{
     const q=await getDocs(collection(db,"ia_usuarios"));subs=[];
-    q.forEach(d=>{const x=d.data();subs.push({id:d.id,nombre:x.nombre,ref:x.ref||"",ref_premiado:!!x.ref_premiado,premios:x.premios||0,tv:x.tv||"",tv_dado:x.tv_dado||"",pago:x.ultimo_pago||null,estado:x.estado,prueba:!!x.prueba,vence:x.vence&&x.vence.toDate?x.vence.toDate():null,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0})});
+    q.forEach(d=>{const x=d.data();subs.push({id:d.id,nombre:x.nombre,ref:x.ref||"",ref_premiado:!!x.ref_premiado,premios:x.premios||0,tv:x.tv||"",tv_dado:x.tv_dado||"",nivel:x.nivel==="pro"?"pro":"senales",cuenta:x.cuenta_mt5||"",pago:x.ultimo_pago||null,estado:x.estado,prueba:!!x.prueba,vence:x.vence&&x.vence.toDate?x.vence.toDate():null,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0})});
     const ahora=new Date(),est=x=>x.estado==="activo"?(x.vence&&x.vence>ahora?(x.prueba?"prueba":"activa"):(x.prueba?"prueba terminada":"vencida")):x.estado;
     const ord={pendiente:0,"prueba terminada":1,vencida:2,prueba:3,activa:4,bloqueado:5};
     subs.sort((a,b)=>(ord[est(a)]-ord[est(b)])||((a.vence||0)-(b.vence||0)));
@@ -737,18 +739,34 @@ async function vAdmin(){
     const topRef=Object.entries(refs).sort((a,b)=>b[1].n-a[1].n);
     v.innerHTML=`<div class="card"><div class="fila" style="margin-bottom:10px"><div class="cab">Clientes del Indicador IA</div><div class="mut" style="font-size:13px">${act} pagando · ${pru} en prueba · ${subs.length} en total</div></div>
     ${(()=>{const dar=subs.filter(x=>["activa","prueba"].includes(est(x))&&x.tv&&x.tv_dado!==x.tv).length,qui=subs.filter(x=>!["activa","prueba"].includes(est(x))&&x.tv_dado).length;return dar||qui?`<div class="aviso" style="margin:0 0 12px;border-color:var(--gold)"><b>TradingView:</b> ${dar?`${dar} por dar acceso`:""}${dar&&qui?" · ":""}${qui?`${qui} por quitar acceso`:""}. Hazlo en la página del script → «Manage access», y luego márcalo aquí.</div>`:""})()}
-    <div class="tw"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Vence</th><th>TradingView</th><th>Registro</th><th>Recomendado por</th><th></th></tr></thead><tbody>${
+    <div class="tw"><table><thead><tr><th>Usuario</th><th>Estado</th><th>Vence</th><th>Plan MT5</th><th>TradingView</th><th>Registro</th><th>Recomendado por</th><th></th></tr></thead><tbody>${
       subs.map(x=>{const e=est(x),d=x.vence?Math.ceil((x.vence-ahora)/864e5):null;
         return `<tr><td><b>${esc(x.nombre)}</b></td><td><span class="pill" style="background:#1e222d;color:${col[e]}">${e}</span></td>
-        <td>${esVida(x.vence)&&!x.prueba?'<b style="color:var(--gold)">De por vida ♾</b>':x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}${x.pago?`<div class="mut" style="font-size:11.5px">💳 ${esc(x.pago.medio||"")} · ${esc(x.pago.plan||"")} · ${x.pago.fecha&&x.pago.fecha.toDate?x.pago.fecha.toDate().toLocaleDateString("es-CO"):""}</div>`:""}</td><td>${tvCelda(x,e)}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
+        <td>${esVida(x.vence)&&!x.prueba?'<b style="color:var(--gold)">De por vida ♾</b>':x.vence?x.vence.toLocaleDateString("es-CO")+(d!==null?` <span class="mut">(${d} d)</span>`:""):"—"}${x.pago?`<div class="mut" style="font-size:11.5px">💳 ${esc(x.pago.medio||"")} · ${esc(x.pago.plan||"")} · ${x.pago.fecha&&x.pago.fecha.toDate?x.pago.fecha.toDate().toLocaleDateString("es-CO"):""}</div>`:""}</td><td>${planCelda(x)}</td><td>${tvCelda(x,e)}</td><td class="mut">${x.t?new Date(x.t).toLocaleDateString("es-CO"):"—"}</td><td>${x.ref?`🎁 ${esc(x.ref)}`:'<span class="mut">—</span>'}</td>
         <td><button class="btn sm" data-u="${x.id}" data-d="30">+30 días</button> <button class="btn sm" data-u="${x.id}" data-d="365">+1 año</button> <button class="btn sec sm" data-u="${x.id}" data-d="7">+7</button> ${e!=="bloqueado"?`<button class="btn dng sm" data-u="${x.id}" data-b="1">Bloquear</button>`:""}</td></tr>`}).join("")
     }</tbody></table></div>
     ${topRef.length?`<div class="sep"></div><div class="cab" style="margin-bottom:6px">🎁 Recomendaciones</div><div class="tw"><table><thead><tr><th>Usuario que recomendó</th><th>Registrados</th><th>Ya pagan</th><th>Días ganados</th></tr></thead><tbody>${topRef.map(([k,v])=>{const q=subs.find(s=>String(s.nombre).toLowerCase()===k.toLowerCase());return `<tr><td><b>${esc(k)}</b></td><td>${v.n}</td><td style="color:var(--up);font-weight:700">${v.p}</td><td>${q&&q.premios?"+"+q.premios:"—"}</td></tr>`}).join("")}</tbody></table></div>`:""}
     <p class="nota" style="text-align:left">Premio por recomendar: cuando actives con «+30 días» o «+1 año» a alguien que llegó recomendado, la app te preguntará si das ${PREMIO_MES} o ${PREMIO_ANUAL} días a quien lo recomendó (solo la primera vez que paga). Cada cuenta nueva recibe 7 días de prueba gratis. «+30 días» (mensual) o «+1 año» (anual) activan la suscripción pagada y suman desde hoy, o desde el vencimiento si aún está vigente (así no pierde los días de prueba que le queden). Al vencer, pierde el acceso solo, en la app y en MT5.</p></div>`;
     v.querySelectorAll("button[data-u]").forEach(b=>b.onclick=()=>accion(b));
     v.querySelectorAll("button[data-tv]").forEach(b=>b.onclick=()=>accionTV(b));
+    v.querySelectorAll("button[data-plan]").forEach(b=>b.onclick=()=>guardarPlan(b));
   }catch(e){v.innerHTML=`<div class="card mut">${esc(msgErr(e))}</div>`}
 }
+// Plan MT5: Señales (solo visual) o Pro (robot Zona 9AM + guardián en UNA cuenta MT5 que registras tú)
+function planCelda(x){
+  return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <select data-pn="${x.id}" style="width:auto;padding:4px 6px"><option value="senales"${x.nivel!=="pro"?" selected":""}>Señales</option><option value="pro"${x.nivel==="pro"?" selected":""}>Pro</option></select>
+    <input data-pc="${x.id}" value="${esc(x.cuenta)}" placeholder="Cuenta MT5" inputmode="numeric" maxlength="14" style="width:110px;padding:4px 6px">
+    <button class="btn sm" data-plan="${x.id}">Guardar</button></div>
+    ${x.nivel==="pro"?(x.cuenta?`<div style="font-size:11.5px;color:var(--up)">Robot activo en ${esc(x.cuenta)}</div>`:'<div style="font-size:11.5px;color:var(--gold)">Falta la cuenta MT5</div>'):""}`}
+async function guardarPlan(b){
+  const id=b.getAttribute("data-plan"),x=subs.find(s=>s.id===id);
+  const nivel=document.querySelector(`[data-pn="${id}"]`).value,cuenta=document.querySelector(`[data-pc="${id}"]`).value.replace(/\D/g,"");
+  if(nivel==="pro"&&!cuenta&&!confirm(`${x.nombre} queda en plan Pro sin cuenta MT5: el robot no operará hasta que la escribas. ¿Guardar así?`))return;
+  b.disabled=true;
+  try{await updateDoc(doc(db,"ia_usuarios",id),{nivel,cuenta_mt5:cuenta,actualizado:serverTimestamp()});
+    toast(`${x.nombre}: plan ${nivel==="pro"?"Pro":"Señales"}${cuenta?" · cuenta "+cuenta:""}`);vAdmin()}
+  catch(e){toast(msgErr(e));b.disabled=false}}
 // TradingView: tú das o quitas el acceso en la página del script (botón «Manage access») y aquí lo marcas
 function tvCelda(x,e){
   const vig=e==="activa"||e==="prueba";

@@ -291,7 +291,7 @@ function pagos(cont){
     const enG=window.I18N&&I18N.lang&&I18N.lang!=="es";
     const pc=precios.planes[plan];
     $("wPagar").disabled=!pc;
-    $("wPagar").textContent=pc?(enG?`Pay ${{mensual:"1 month",anual:"1 year",vida:"lifetime",pmensual:"Pro 1 month",panual:"Pro 1 year"}[plan]}`:`Pagar ${NOMBRE_PLAN[plan].toLowerCase()}`)+` · ${pc.cop.toLocaleString("es-CO")} COP`:"Pago en pesos no disponible para este plan"};
+    $("wPagar").textContent=pc?(enG?`Pay ${{mensual:"1 month",anual:"1 year",vida:"lifetime",pmensual:"Pro 1 month",panual:"Pro 1 year"}[plan]}`:`Pagar ${esPro(plan)?NOMBRE_PLAN[plan]:NOMBRE_PLAN[plan].toLowerCase()}`)+` · ${pc.cop.toLocaleString("es-CO")} COP`:"Pago en pesos no disponible para este plan"};
   cont.querySelectorAll("[data-tipo]").forEach(b=>b.onclick=()=>{tipo=b.getAttribute("data-tipo");
     cont.querySelectorAll("[data-tipo]").forEach(x=>x.style.borderColor=x===b?"var(--gold)":"rgba(255,255,255,.12)");
     if(!KS[tipo].includes(plan))plan=tipo==="pro"?"panual":"anual";pintarPer();pintarCOP()});
@@ -358,7 +358,7 @@ function pintar(a,s){
   <div class="sep"></div>
   ${a==="oro"&&z9DirHoy()?z9Sesgo(p):sesgoIA(p,pc,A,s)}
   <div class="mut" style="font-size:12px;margin-top:10px">Calculada ${esc((s.calculado||"").slice(11))} ET · volatilidad con machine learning + red neuronal LSTM</div>
-  ${a==="oro"?zonasHTML(s):""}`;
+`;
 }
 
 
@@ -374,7 +374,7 @@ function z9Sesgo(p){const d=+Z9.dir;
 
 // ====== ZONA 9AM: la publica el robot GTA_Zona9AM (MT5) en senal_9am/_hoy y senal_9am/{fecha} ======
 let Z9=null, Z9H=[], z9Ver=false;
-const Z9_PRUEBA="Prueba con datos de oct–dic 2026: 59 operaciones · 49% ganadoras · +224 pips (sin spread). Resultados pasados no garantizan los futuros.";
+const Z9_PRUEBA="Prueba con datos reales de MT5 (oct–dic 2026): 59 operaciones · 49 % ganadoras · +212 pips con spread. Resultados pasados no garantizan los futuros.";
 async function cargarZ9H(){
   try{const q=await getDocs(query(collection(db,"senal_9am"),orderBy("fecha","desc"),limit(90)));
     Z9H=[];q.forEach(d=>{if(d.id!=="_hoy"&&/^\d{4}-\d{2}-\d{2}$/.test(d.id))Z9H.push({id:d.id,...d.data()})});
@@ -435,6 +435,7 @@ function z9HTML(){
   if(st.n){h+=`<div class="z9s"><div><span>Operaciones</span><b>${st.n}</b></div><div><span>Ganadoras</span><b style="color:var(--up)">${st.pct}%</b></div><div><span>Pips</span><b style="color:${st.tot>=0?"var(--up)":"var(--dn)"}">${sg(st.tot)}</b></div></div>
     <div class="z9u">${st.ult.slice().reverse().map(o=>`<i title="${esc(fFecha(o.id))} ${sg(o.pips)}" style="background:${o.resultado==="GANADA"?"var(--up)":o.resultado==="PERDIDA"?"var(--dn)":"var(--mut)"}"></i>`).join("")}<span class="mut">últimas ${st.ult.length} · con precios reales${st.ult.some(o=>o.simulada)?" (simuladas)":""}</span></div>`;}
   h+=`<div class="mut" style="font-size:11.5px;margin-top:6px">${Z9_PRUEBA}</div>`;
+  h+=`<a href="resultados.html" style="display:inline-block;margin:8px 0 2px;font-size:13px;font-weight:700;color:var(--gold);text-decoration:none">Ver resultados reales del robot →</a><br>`;
   if(Z9H.length){h+=`<button class="btn sec" id="z9btn" style="margin-top:8px;padding:6px 12px;font-size:12.5px">${z9Ver?"Ocultar":"Ver"} historial 9AM</button>`;
     if(z9Ver)h+=`<div style="overflow-x:auto;margin-top:8px"><table class="z9t"><tr><th>Fecha</th><th>Lado</th><th>Zona</th><th>Filtro</th><th>Resultado</th></tr>${Z9H.slice(0,40).map(o=>{const dd=+o.op_dir||+o.dir||0;
       return `<tr><td>${fFecha(o.id)}</td><td style="color:${dd===1?"var(--up)":dd===-1?"var(--dn)":"var(--mut)"}">${dd===1?"Compra":dd===-1?"Venta":"—"}</td><td>${esc(o.etiqueta||"")}</td><td>${esc(o.filtro||"")}</td><td style="color:${+o.pips>0?"var(--up)":+o.pips<0?"var(--dn)":"var(--mut)"}">${o.resultado?esc(o.resultado)+" "+sg(o.pips):"—"}</td></tr>`}).join("")}</table></div>`;}
@@ -677,16 +678,23 @@ function comprimir(f){return new Promise((ok,mal)=>{const u=URL.createObjectURL(
   im.onerror=()=>mal(new Error("imagen"));im.src=u})}
 
 function vMt5(){
-  $("v-mt5").innerHTML=`<div class="card"><div class="cab">Señal en MetaTrader 5</div>
-  <p style="margin-top:8px"><b>IA Gold Signals Pro</b> dibuja en tu gráfico el panel con la señal del día y la banda del rango esperado. Es un Asesor Experto <b>solo visual</b>: no abre ni cierra operaciones. Funciona en el gráfico del oro (XAUUSD) y del Nasdaq (USTEC / NAS100 / US100).</p>
+  $("v-mt5").innerHTML=`<div class="card"><div class="cab">IA Gold Signals en MetaTrader 5</div>
+  <p style="margin-top:8px"><b>IA Gold Signals Pro</b> pone en tu gráfico el panel con la señal del día (volatilidad, eventos, sesgo y Zona 9AM), el plan IA con stop y objetivos, la proyección hasta las 16:00 y los niveles con probabilidad. Funciona en el oro (XAUUSD) y en el Nasdaq (USTEC / NAS100 / US100); el robot y el guardián, solo en el oro.</p>
+  <div class="zgrid" style="margin:10px 0">
+    <div><span>Plan Señales</span><b>Solo visual</b><i>no abre operaciones</i></div>
+    <div><span>Plan Pro</span><b style="color:var(--gold)">Robot Zona 9AM</b><i>opera solo a las 9:00 en tu cuenta MT5 · con guardián</i></div>
+  </div>
   <ol class="pasos">
     <li>Descarga <a href="${ARCHIVO_EX5}" download style="color:var(--gold)">${ARCHIVO_EX5}</a>.</li>
     <li>En MT5: <b>Archivo → Abrir carpeta de datos → MQL5 → Experts</b> y pega el archivo ahí. En el Navegador: <b>Asesores Expertos → clic derecho → Actualizar</b>.</li>
     <li>En MT5: <b>Herramientas → Opciones → Asesores Expertos</b>, marca <b>«Permitir WebRequest para las siguientes URL»</b> y agrega estas dos:<br>
       <code>https://identitytoolkit.googleapis.com</code><br><code>https://firestore.googleapis.com</code></li>
-    <li>Abre un gráfico del oro o del Nasdaq (M15 recomendado) y arrastra <b>IA_Senales_Pro</b>. En <b>Parámetros de entrada</b> escribe tu <b>usuario</b> y <b>contraseña</b> de esta app y pulsa Aceptar.</li>
-    <li>Listo: la señal aparece sola a las 8:50 ET. Si ya usas otro Asesor Experto (un copiador o un robot), pon IA Gold Signals Pro en <b>otro gráfico</b>: MT5 permite un solo Asesor por gráfico.</li>
-  </ol></div>`;
+    <li>Abre un gráfico del oro (M15 recomendado) y arrastra <b>IA_Senales_Pro</b>. En <b>Común</b> marca <b>«Permitir trading algorítmico»</b> (y «Permitir importar DLL» si quieres los avisos con voz). En <b>Parámetros de entrada</b> escribe tu <b>usuario</b> y <b>contraseña</b> de esta app y pulsa Aceptar.</li>
+    <li>Arriba a la derecha están los <b>interruptores</b> (Plan IA, Proyección, Niveles, Banda, Panel, Voz). Con el plan <b>Pro</b> también <b>OPERAR</b> y <b>GUARDIÁN</b>: toca OPERAR para que el robot entre a las 9:00 de Nueva York.</li>
+    <li>Plan Pro: escribe tu <b>número de cuenta MT5</b> en <b>Mi suscripción</b> (una sola vez). El robot opera solo en esa cuenta y viene en <b>cuenta demo</b> por defecto: para real, cambia «Operar SOLO en demo» a false.</li>
+    <li>Si ya usas otro Asesor Experto (un copiador u otro robot), pon IA Gold Signals Pro en <b>otro gráfico</b>: MT5 permite un solo Asesor por gráfico.</li>
+  </ol>
+  <p class="nota" style="text-align:left">El robot es una herramienta: opera según su regla y puede perder. Empieza en demo y usa un riesgo bajo (0,5 % por operación por defecto). Resultados pasados no garantizan resultados futuros.</p></div>`;
 }
 function vGuia(){
   $("v-guia").innerHTML=`<div class="card"><div class="cab">Cómo leer la señal</div>
@@ -695,7 +703,10 @@ function vGuia(){
     <li><b>ATR:</b> lo que se mueve un día completo en promedio (14 sesiones). Sirve de referencia.</li>
     <li><b>Eventos:</b> noticias de EE. UU.; en rojo las de mayor impacto (FOMC, Powell).</li>
     <li><b>Aviso FOMC:</b> en días de tasas de la Fed el movimiento suele ser mayor y llega después del anuncio; usa el «típico» y el «amplio».</li>
-    <li><b>Dirección ZONAS89 (solo oro):</b> si la vela de las 8:00 de Nueva York toca una ZONA 1 o ZONA 4, entra a las 9:00; si no, cuando una vela de 9:00 o 10:00 toque una zona. Solo a favor de la EMA 50 de 1 hora. SL 20 pips, break-even a +20, mitad en +30 y cierre a las 16:00. El nivel dice qué tan confirmada está: <b>CONFIRMADA</b> (sin FOMC/IPC/NFP, a favor de la tendencia diaria, día con movimiento y sesgo IA de acuerdo: 55 % ganadoras, +7,2 pips por operación en 2024–2026), <b>NORMAL</b> (52 %), <b>DÉBIL</b> (48 %) y <b>NO OPERAR</b> (días de FOMC, IPC o NFP: 36 %).</li>
+    <li><b>Zona 9AM (solo oro):</b> la señal del robot. A las 9:00 de Nueva York entra a favor de la zona 1, 4 o 1-4 que el precio está tocando, o de la zona 4 nueva que se está formando. Desde las 6:00 ves la dirección <i>prevista</i>; a las 9:00 se confirma. El filtro del día avisa si hay festivos o noticias fuertes (FOMC, IPC, NFP).</li>
+    <li><b>Guardián:</b> SL 20 pips y TP 40. A +30 asegura +20 y deja el TP; a +38 quita el TP y asegura +30; luego cada +20 pips sube el stop otros 20. Los viernes cierra a las 16:00 de Nueva York.</li>
+    <li><b>Horario:</b> todo va en hora de Nueva York (ET). Entre marzo y noviembre (verano en EE. UU.) las 9:00 de Nueva York son las 8:00 en Colombia; el resto del año, las 9:00.</li>
+    <li><b>Planes en MT5:</b> con <b>Señales</b> ves el panel, el plan IA y la proyección; con <b>Pro</b>, además, el robot opera solo a las 9:00 en tu cuenta MT5 y el guardián cuida tus operaciones. En la prueba gratis el robot funciona solo en cuenta demo.</li>
     <li><b>Sesgo (alcista o bajista):</b> experimental. Muestra hacia dónde se inclina la IA y con qué probabilidad (por ejemplo «56 % bajista»). En las pruebas 2018–2026 la dirección acertó ≈51 %, como una moneda. No la uses para decidir compra o venta.</li>
     <li><b>Úsala para</b> ajustar tus objetivos y tu riesgo: take profit realista, stop acorde a la volatilidad, menos lote en días explosivos, no forzar en días muy tranquilos.</li>
   </ul>

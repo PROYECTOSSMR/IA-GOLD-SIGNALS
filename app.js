@@ -17,11 +17,11 @@ const FB = {
 };
 const ADMIN_UID = "RzmhYB8ndpbslZ982ufSluTlxNG3";
 const WHATSAPP = "573003840905";
-const PRECIO = "29 USD al mes · 249 USD al año · 999 USD de por vida";
+const PRECIO = "Señales: 29 USD/mes · 249 USD/año · 999 USD de por vida · Pro: 59 USD/mes · 499 USD/año";
 const esVida = d => !!d && d.getFullYear() >= 2090;   // acceso de por vida = vence en 2099
 // ---- pagos con PayPal (la activación la hace el servidor de pagos al recibir el aviso de PayPal) ----
 const PAYPAL_CLIENT = "BAAmk6dSuJboyaeUmhSWrmyzdcIc8stgWh0SPDtMy4e62XypHPkdMhHQ0RycxNYbtCRJjgtY6LJ4gaWuVM";   // LIVE (dinero real)
-const PLANES = {mensual:{usd:"29.00",txt:"Mensual",det:"29 USD · 30 días"},anual:{usd:"249.00",txt:"Anual",det:"249 USD · 12 meses (20,75 USD/mes)"},vida:{usd:"999.00",txt:"De por vida",det:"999 USD · pago único, acceso para siempre"}};
+const PLANES = {mensual:{usd:"29.00",txt:"Mensual",det:"29 USD · 30 días"},anual:{usd:"249.00",txt:"Anual",det:"249 USD · 12 meses (20,75 USD/mes)"},vida:{usd:"999.00",txt:"De por vida",det:"999 USD · pago único, acceso para siempre"},pmensual:{usd:"59.00",txt:"Pro mensual",det:"59 USD · 30 días"},panual:{usd:"499.00",txt:"Pro anual",det:"499 USD · 12 meses (41,58 USD/mes)"}};
 const PAYPAL_ACTIVO = true;    // false = botones ocultos para los clientes (modo prueba); se ven solo con ?prueba_pago=1
 const PP_VISIBLE = PAYPAL_ACTIVO || new URLSearchParams(location.search).get("prueba_pago")==="1";
 let PLAN_URL = (new URLSearchParams(location.search).get("plan")||"").toLowerCase();
@@ -256,23 +256,46 @@ function cargarPayPal(){
 function pagos(cont){
   if(!cont||esAdmin)return;
   if(!PP_VISIBLE){cont.innerHTML=`<a class="btn" style="text-decoration:none;display:block;text-align:center" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero pagar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}">Pagar por WhatsApp</a>`;return}
-  let plan=PLAN_URL||"anual";
-  cont.innerHTML=`<div class="planes">${Object.entries(PLANES).map(([k,v])=>`<button class="plan${k===plan?" sel":""}${k==="vida"?" vida":""}" data-plan="${k}"><b>${v.txt}</b><span>${v.det}</span>${k==="anual"?'<i>Ahorra 99 USD</i>':k==="vida"?'<i>Pago único</i>':""}</button>`).join("")}</div>
+  let plan=PLAN_URL||(perfil&&perfil.nivel==="pro"?"panual":"anual");
+  const esPro=k=>k==="pmensual"||k==="panual";
+  let tipo=esPro(plan)?"pro":"senales";
+  const KS={senales:["mensual","anual","vida"],pro:["pmensual","panual"]};
+  const ETQ={mensual:"Mensual",anual:"Anual",vida:"De por vida",pmensual:"Mensual",panual:"Anual"};
+  const EXTRA={anual:"Ahorra 99 USD",vida:"Pago único",panual:"Ahorra 209 USD"};
+  const LI=(t,on)=>`<div style="display:flex;gap:7px;font-size:13px;line-height:1.35;color:${on?"var(--tx)":"var(--mut)"}"><span style="color:${on?"var(--up)":"var(--mut)"}">${on?"✓":"—"}</span><span>${t}</span></div>`;
+  const tarjeta=(k,tit,precio,sub,items,dest)=>`<button type="button" data-tipo="${k}" style="text-align:left;cursor:pointer;display:grid;gap:8px;padding:14px;border-radius:14px;background:${dest?"linear-gradient(180deg,rgba(255,201,74,.10),rgba(255,201,74,.02))":"rgba(255,255,255,.03)"};border:2px solid ${k===tipo?"var(--gold)":"rgba(255,255,255,.12)"};color:inherit;font:inherit">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px;color:${dest?"var(--gold)":"var(--tx)"}">${tit}</b>${dest?'<span class="pill" style="background:var(--gold);color:#1a1300">Recomendado</span>':""}</div>
+      <div><b style="font-size:22px">${precio}</b> <span class="mut" style="font-size:12.5px">${sub}</span></div>
+      ${items.map(([x,on])=>LI(x,on)).join("")}</button>`;
+  const BASE=[["App con la señal diaria (volatilidad, sesgo y Zona 9AM)",1],["Alertas en Telegram",1],["Panel en MT5: Zona 9AM, plan IA, proyección y niveles",1],["Journal de operaciones",1]];
+  cont.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px">
+      ${tarjeta("senales","Señales","29 USD","al mes · o 249 al año",[...BASE,["Robot Zona 9AM (opera solo a las 9:00)",0],["Guardián de tus operaciones",0]],false)}
+      ${tarjeta("pro","Pro","59 USD","al mes · o 499 al año",[...BASE,["Robot Zona 9AM: opera solo a las 9:00 en tu cuenta MT5",1],["Guardián: SL 20 · TP 40 · asegura +20 a los +30",1]],true)}
+    </div>
+    <div class="mut" style="font-size:12.5px;margin-bottom:8px">El robot del plan Pro funciona en <b>una cuenta MT5</b> (la escribes después de pagar). Durante la prueba gratis funciona solo en cuenta demo.</div>
+    <div class="planes" id="pPer"></div>
     <div class="ppbox"><div class="mut" style="font-size:13px">Cargando PayPal…</div></div>
     <div class="wbox" hidden><div class="cab" style="margin-bottom:4px">Pagar en pesos colombianos</div>
       <div class="mut" style="font-size:13px" id="wPrecio"></div>
       <button class="btn" id="wPagar" style="width:100%;margin-top:10px">Pagar con PSE, Nequi o tarjeta · Wompi</button>
       <div class="mut" style="font-size:12px;margin-top:6px;text-align:center">PSE · Nequi · Bancolombia · tarjetas · vía Wompi</div></div>
     <div class="mut" style="font-size:12px;margin-top:6px">¿Prefieres pagar de otra forma? <a style="color:var(--gold)" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hola, quiero pagar el Indicador IA Gold Signals. Mi usuario es: "+nombre)}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></div>`;
+  const pintarPer=()=>{$("pPer").innerHTML=KS[tipo].map(k=>`<button class="plan${k===plan?" sel":""}${k==="vida"?" vida":""}" data-plan="${k}"><b>${ETQ[k]}</b><span>${PLANES[k].det}</span>${EXTRA[k]?`<i>${EXTRA[k]}</i>`:""}</button>`).join("");
+    cont.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.getAttribute("data-plan");cont.querySelectorAll("[data-plan]").forEach(x=>x.classList.toggle("sel",x===b));pintarCOP()})};
   let precios=null;
-  const NOMBRE_PLAN={mensual:"1 mes",anual:"1 año",vida:"De por vida"};
+  const NOMBRE_PLAN={mensual:"1 mes",anual:"1 año",vida:"De por vida",pmensual:"Pro · 1 mes",panual:"Pro · 1 año"};
   const pintarCOP=()=>{if(!precios)return;
     $("wPrecio").innerHTML=`<div class="wtrm">TRM de hoy: ${precios.trm.toLocaleString("es-CO")} (${esc(precios.fecha)})</div>`+
-      ["mensual","anual","vida"].map(k=>`<div class="wfila${k===plan?" sel":""}" data-wp="${k}"><span>${NOMBRE_PLAN[k]}</span><span>${Number(PLANES[k].usd)} USD</span><b>${precios.planes[k].cop.toLocaleString("es-CO")} COP</b></div>`).join("");
+      KS[tipo].filter(k=>precios.planes[k]).map(k=>`<div class="wfila${k===plan?" sel":""}" data-wp="${k}"><span>${NOMBRE_PLAN[k]}</span><span>${Number(PLANES[k].usd)} USD</span><b>${precios.planes[k].cop.toLocaleString("es-CO")} COP</b></div>`).join("");
     $("wPrecio").querySelectorAll("[data-wp]").forEach(f=>f.onclick=()=>{const bt=cont.querySelector(`[data-plan="${f.getAttribute("data-wp")}"]`);if(bt)bt.click()});
     const enG=window.I18N&&I18N.lang&&I18N.lang!=="es";
-    $("wPagar").textContent=(enG?`Pay ${{mensual:"1 month",anual:"1 year",vida:"lifetime"}[plan]}`:`Pagar ${NOMBRE_PLAN[plan].toLowerCase()}`)+` · ${precios.planes[plan].cop.toLocaleString("es-CO")} COP`};
-  cont.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{plan=b.getAttribute("data-plan");cont.querySelectorAll("[data-plan]").forEach(x=>x.classList.toggle("sel",x===b));pintarCOP()});
+    const pc=precios.planes[plan];
+    $("wPagar").disabled=!pc;
+    $("wPagar").textContent=pc?(enG?`Pay ${{mensual:"1 month",anual:"1 year",vida:"lifetime",pmensual:"Pro 1 month",panual:"Pro 1 year"}[plan]}`:`Pagar ${NOMBRE_PLAN[plan].toLowerCase()}`)+` · ${pc.cop.toLocaleString("es-CO")} COP`:"Pago en pesos no disponible para este plan"};
+  cont.querySelectorAll("[data-tipo]").forEach(b=>b.onclick=()=>{tipo=b.getAttribute("data-tipo");
+    cont.querySelectorAll("[data-tipo]").forEach(x=>x.style.borderColor=x===b?"var(--gold)":"rgba(255,255,255,.12)");
+    if(!KS[tipo].includes(plan))plan=tipo==="pro"?"panual":"anual";pintarPer();pintarCOP()});
+  pintarPer();
   // Wompi: aparece solo cuando el servidor tiene las llaves configuradas
   fetch(SERVIDOR+"/wompi/precios").then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.activo)return;precios=d;pintarCOP();cont.querySelector(".wbox").hidden=false}).catch(()=>{});
   cont.querySelector("#wPagar").onclick=async e=>{const b=e.currentTarget;b.disabled=true;const txt=b.textContent;b.textContent="Abriendo Wompi…";
@@ -684,8 +707,8 @@ function vCuenta(){
   $("v-cuenta").innerHTML=`<div class="card" style="display:grid;gap:10px;max-width:520px"><div class="cab">Mi suscripción</div>
   <div class="fila"><span class="mut">Usuario</span><b>${esc(nombre)}</b></div>
   <div class="fila"><span class="mut">Estado</span><b style="color:var(--up)">${perfil&&perfil.prueba?"Prueba gratis":vida?"Activa · de por vida":"Activa"}</b></div>
-  <div class="fila"><span class="mut">Plan en MT5</span><b style="color:${perfil&&perfil.nivel==="pro"?"var(--gold)":"var(--tx)"}">${perfil&&perfil.nivel==="pro"?"Pro · robot Zona 9AM":"Señales"}</b></div>
-  ${perfil&&perfil.nivel==="pro"?`<div class="fila"><span class="mut">Cuenta MT5 del robot</span><b>${perfil.cuenta_mt5?esc(perfil.cuenta_mt5):"pendiente (escríbenos tu número de cuenta)"}</b></div>`:""}
+  <div class="fila"><span class="mut">Plan en MT5</span><b style="color:${perfil&&perfil.nivel==="pro"?"var(--gold)":"var(--tx)"}">${perfil&&perfil.nivel==="pro"?"Pro · robot Zona 9AM":perfil&&perfil.prueba?"Prueba gratis · robot solo en cuenta demo":"Señales"}</b></div>
+  ${perfil&&perfil.nivel==="pro"?(perfil.cuenta_mt5?`<div class="fila"><span class="mut">Cuenta MT5 del robot</span><b>${esc(perfil.cuenta_mt5)}</b></div><div class="mut" style="font-size:12px">¿Cambiar de cuenta? Escríbenos por WhatsApp.</div>`:`<div class="aviso" style="border-color:var(--gold);margin-top:0"><b style="color:var(--gold)">Activa tu robot:</b> escribe el número de tu cuenta MT5 (solo una vez; para cambiarla después, escríbenos).<div style="display:flex;gap:8px;margin-top:8px"><input id="cMT5" inputmode="numeric" maxlength="14" placeholder="Número de cuenta MT5"><button class="btn sm" id="cMT5g" style="white-space:nowrap">Guardar</button></div></div>`):""}
   <div class="fila"><span class="mut">Precio</span><b>${PRECIO}</b></div>
   <div class="fila"><span class="mut">Vence</span><b>${vida?"Nunca ♾":(v?v.toLocaleDateString("es-CO"):"—")+` (${dias} días)`}</b></div>
   ${vida?'<div class="aviso" style="border-color:var(--gold);margin-top:0"><b style="color:var(--gold)">Tienes acceso de por vida.</b> No tienes que renovar nunca. ¡Gracias por tu confianza!</div>':`<div class="sep"></div><div class="cab">${perfil&&perfil.prueba?"Suscribirme":"Renovar o cambiar de plan"}</div>
@@ -698,6 +721,11 @@ ${perfil&&perfil.ultimo_pago?`<div class="mut" style="font-size:12.5px">Último 
   <div class="mut" style="font-size:12.5px" id="cTVe">${perfil&&perfil.tv?(perfil.tv_dado===perfil.tv?'<span style="color:var(--up)">✓ Acceso activo en TradingView</span>':'Acceso en trámite: lo activamos en breve.'):""}</div>
   </div>`;
   if(!vida)pagos($("cPago"));
+  if($("cMT5g"))$("cMT5g").onclick=async()=>{const c=$("cMT5").value.replace(/\D/g,"");
+    if(c.length<4){toast("Escribe tu número de cuenta MT5");return}
+    if(!confirm(`¿Tu cuenta MT5 es ${c}? El robot solo funcionará en esa cuenta.`))return;
+    try{await updateDoc(doc(db,"ia_usuarios",uid),{cuenta_mt5:c});perfil.cuenta_mt5=c;toast("Cuenta guardada: el robot ya puede operar en "+c);vCuenta()}
+    catch(e){toast(msgErr(e))}};
   $("cTVg").onclick=async()=>{const t=$("cTV").value.trim().replace(/^@/,"");
     if(!tvOk(t)){toast("Usuario de TradingView no válido");return}
     try{await updateDoc(doc(db,"ia_usuarios",uid),{tv:t});perfil.tv=t;toast("Usuario de TradingView guardado");vCuenta()}catch(e){toast(msgErr(e))}};

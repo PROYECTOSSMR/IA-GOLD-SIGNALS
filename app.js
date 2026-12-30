@@ -269,7 +269,7 @@ function pagos(cont){
       ${items.map(([x,on])=>LI(x,on)).join("")}</button>`;
   const BASE=[["App con la señal diaria (volatilidad, sesgo y Zona 9AM)",1],["Alertas en Telegram",1],["Panel en MT5: Zona 9AM, plan IA, proyección y niveles",1],["Journal de operaciones",1]];
   cont.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px">
-      ${tarjeta("senales","Señales","29 USD","al mes · o 249 al año",[...BASE,["Robot Zona 9AM (opera solo a las 9:00)",0],["Guardián de tus operaciones",0]],false)}
+      ${tarjeta("senales","Señales","29 USD","al mes · 249 al año · 999 de por vida",[...BASE,["Robot Zona 9AM (opera solo a las 9:00)",0],["Guardián de tus operaciones",0]],false)}
       ${tarjeta("pro","Pro","59 USD","al mes · o 499 al año",[...BASE,["Robot Zona 9AM: opera solo a las 9:00 en tu cuenta MT5",1],["Guardián: SL 20 · TP 40 · asegura +20 a los +30",1]],true)}
     </div>
     <div class="mut" style="font-size:12.5px;margin-bottom:8px">El robot del plan Pro funciona en <b>una cuenta MT5</b> (la escribes después de pagar). Durante la prueba gratis funciona solo en cuenta demo.</div>
